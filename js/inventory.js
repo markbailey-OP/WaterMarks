@@ -109,6 +109,7 @@ const DEFAULT_ITEMS = {
   },
 
   dark: {
+    E: () => new Items.Hex(), 	
     D: () => new Items.Flux(),
     C: () => new Items.Luna(),
     B: () => new Items.Eclipse(),
