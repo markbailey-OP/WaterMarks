@@ -526,18 +526,18 @@ function render(keepSelection = false) {
     }
     
     case "armory-units": {
-	  const tile = armoryFort();
-	
-	  title = "SELECT UNIT";
-	  body =
-	    `<p class="shop-sub">Fort ${escapeHtml(tile?.index ?? "")}: ` +
-	    `${escapeHtml(pending?.entry.name)}</p>` +
-	    (tile ? getAvailableUnits(team, tile) : []).map(name =>
-	      button("armory-unit", name, { data: { unit: name } })
-	    ).join("") +
-	    button("back", "BACK");
-	  break;
-	}
+  const tile = armoryFort();
+
+  title = "SELECT UNIT";
+  body =
+    `<p class="shop-sub">${escapeHtml(strongholdLabel(tile))}: ` +
+    `${escapeHtml(pending?.entry.name)}</p>` +
+    (tile ? getArmoryClasses(team, tile) : []).map(name =>
+      button("armory-unit", name, { data: { unit: name } })
+    ).join("") +
+    button("back", "BACK");
+  break;
+}
 	
 	case "armory-mode": {
 	  const tile = armoryFort();
@@ -809,6 +809,7 @@ function restoreCursor() {
 }
 
 // Every fort this team owns, in index order.
+// Every fort and throne this team owns. Forts first, in index order.
 function getArmoryForts(team) {
   const forts = [];
 
@@ -816,14 +817,34 @@ function getArmoryForts(team) {
     for (let x = 0; x < gameGrid[y].length; x++) {
       const tile = gameGrid[y][x];
 
-      if (tile?.name === "Fort" && tile.owner === team) {
-        forts.push({ x, y, index: tile.index ?? 0 });
+      if (
+        (tile?.name === "Fort" || tile?.name === "Throne") &&
+        tile.owner === team
+      ) {
+        forts.push({
+          x, y,
+          index: tile.index ?? 0,
+          throne: tile.name === "Throne"
+        });
       }
     }
   }
 
-  return forts.sort((a, b) => a.index - b.index);
+  return forts.sort((a, b) => a.throne - b.throne || a.index - b.index);
 }
+
+// Classes that can be bought for at this stronghold. A throne only
+// spawns Lords (GreatLord once the throne has recorded that promotion).
+function getArmoryClasses(team, tile) {
+  if (tile?.name === "Throne") {
+    return tile.promotions?.GreatLord ? ["Lord", "GreatLord"] : ["Lord"];
+  }
+
+  return getAvailableUnits(team, tile);
+}
+
+const strongholdLabel = tile =>
+  tile?.name === "Throne" ? "Throne" : `Fort ${tile?.index ?? ""}`;
 
 // The fort tile chosen for the armory purchase.
 function armoryFort() {
@@ -839,7 +860,7 @@ function startArmoryFort(entry) {
   const forts = getArmoryForts(shopUser.team);
 
   if (forts.length === 0) {
-    message = "You don't own any forts.";
+    message = "You don't own any forts or thrones.";
     render(true);
     return;
   }
