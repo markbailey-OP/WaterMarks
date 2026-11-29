@@ -11,7 +11,7 @@ import {
 
 // Every armory purchase costs this many times the item's base worth.
 // Change this one number to rebalance the whole armory (also used for refunds).
-export const ARMORY_COST_MULTIPLIER = 1;
+export const ARMORY_COST_MULTIPLIER = 2;
 
 // An item's base worth. Items with no numeric worth count as 0.
 export const baseWorth = item =>
