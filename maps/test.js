@@ -1,4 +1,4 @@
-export const HUMAN_TEAMS = [1, 2, 3, 4];     // teams a player may control. Teams not in list default to CPU if present 
+export const HUMAN_TEAMS = [1, 3, 4];     // teams a player may control. Teams not in list default to CPU if present 
 
 // "human" = trainee classes, "monster" = monster classes. Any mix of 4 teams.
 export const TEAM_ROSTERS = { 1: "human", 4: "monster" };
@@ -80,12 +80,12 @@ export const STARTING_UNITS = [
   // Team 2 (Red)
   { x: 10, y: 19, unit: "Lord", team: 4 },
   
-  { x: 8, y: 17, unit: "Pupil", team: 4 },
-  { x: 9, y: 17, unit: "Trainee", team: 4 },
-  { x: 8, y: 18, unit: "Cleric", team: 4 },
-  { x: 11, y: 18, unit: "Archer", team: 4 },
-  { x: 10, y: 17, unit: "Journeyman", team: 4 },
-  { x: 11, y: 17, unit: "Recruit", team: 4 },
+  { x: 8, y: 17, unit: "Bonewalker", team: 4 },
+  { x: 9, y: 17, unit: "Revenant", team: 4 },
+  { x: 8, y: 18, unit: "Initiate", team: 4 },
+  { x: 11, y: 18, unit: "Initiate", team: 4 },
+  { x: 10, y: 17, unit: "Revenant", team: 4 },
+  { x: 11, y: 17, unit: "Bonewalker", team: 4 },
   
     // Team 3 (Green), CPU defend
   { x: 0,  y: 0,  unit: "Berserker", team: 3, level: 1, ai: "defend",
