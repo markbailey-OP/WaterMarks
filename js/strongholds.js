@@ -399,6 +399,8 @@ export function captureTile(unit) {
     tile.timer = 0;
     tile.absent = false;
     tile.unitLevels = {};
+    tile.armory = {};
+    tile.statBoosts = {};
   }
 
   if (tile.name === "Fort") {
