@@ -2,7 +2,8 @@ import {
   gameGrid, 
   TEAM_NAMES, 
   TEAM_COUNT, 
-  getRosterType 
+  getRosterType,
+  addGold
 } from "./gameState.js";
 import {
   isPromoted,
@@ -22,6 +23,7 @@ import {
   equipNextAvailableWeapon,
   giveMissingDefaultWeapons
 } from "./inventory.js";
+import { applyArmory, carryArmory, applyStatBoosts } from "./armory.js";
 import { setMapDirty } from "./gameArea.js";
 import { giveLuckyWeapon } from "./luckyWeapon.js";
 import { rollPromotionShop } from "./cpu.js";
@@ -149,6 +151,8 @@ export function addPurchasedClassToFort(fort, className) {
 
   delete fort.unitLevels?.[className];
   delete fort.promotions?.[className];
+  delete fort.armory?.[className];
+  delete fort.statBoosts?.[className];
   delete fort.weaponExpRecords?.[className];
 
   const from = getPromotionSource(fort.owner, className);
@@ -405,6 +409,8 @@ export function captureTile(unit) {
     // (Starting forts that only reinforce one class keep that list until captured.)
     tile.availableUnits = getDefaultUnitsForTeam(unit.team);
     tile.promotions = {};
+    tile.armory = {};
+    tile.statBoosts = {};
     tile.weaponExpRecords = {};
     assignFortIndex(tile);
   }
@@ -633,6 +639,16 @@ export function recordPromotion(unit, fromClass, fromLevel) {
 
   tile.promotions ??= {};
   tile.promotions[unit.className] = { from: fromClass, fromLevel };
+  const refund = carryArmory(tile, fromClass, unit.className);
+
+  if (refund.gold > 0) {
+    addGold(tile.owner, refund.gold);
+    showToast(
+      `Armory full: ${refund.refunded.join(", ")} refunded ` +
+      `(${refund.gold}G).`,
+      3500
+    );
+  }
 
   // The class it used to be starts over at this stronghold: level 1 and
   // class-default weapon EXP (the record is deleted, so new spawns of that
@@ -811,7 +827,7 @@ function recordFor(className, team, promotions, bought) {
 // the gains of every promotion on the way: trainee, middle tier, promoted.
 function buildUnit(
   className, team, level, promotions, wexpRecords,
-  bought = false, depth = 0, explicit = null
+  bought = false, depth = 0, explicit = null, boosts = null
 ) {
   const UnitClass = Units[className];
 
@@ -833,14 +849,15 @@ function buildUnit(
       PROMOTION_LEVEL
     );
 
-    const unit = buildUnit(
+   const unit = buildUnit(
       record.from, team, fromLevel, promotions, wexpRecords,
-      isBought, depth + 1
+      isBought, depth + 1, null, boosts
     );
 
     if (unit && applyPromotion(unit, className)) {
       dropLockedItems(unit);
       giveMissingDefaultWeapons(unit);
+      if (depth === 0 || !isBought) applyStatBoosts(unit, boosts?.[className]);
       raiseToLevel(unit, level);
 
       // Bought units start from scratch: no weapon EXP from earlier classes.
@@ -855,6 +872,7 @@ function buildUnit(
   // No usable record: an ordinary unit of this class.
   const unit = new UnitClass(team);
 
+  if (depth === 0 || !bought) applyStatBoosts(unit, boosts?.[className]);
   raiseToLevel(unit, level);
 
   if (depth === 0 || !bought) {
@@ -865,11 +883,12 @@ function buildUnit(
 }
 
 export function createSpawn(
-  className, team, level, record, wexpRecords = null, promotions = null
+  className, team, level, record, wexpRecords = null, promotions = null,
+  boosts = null
 ) {
   return buildUnit(
     className, team, level, promotions, wexpRecords,
-    record?.bought === true, 0, record
+    record?.bought === true, 0, record, boosts
   );
 }
 
@@ -879,12 +898,13 @@ function spawnUnit(className, team, x, y, level = 1, record = null) {
   if (!tile || tile.unit !== undefined) return null;
 
   const unit = createSpawn(
-  className, team, level, record,
-  tile.weaponExpRecords, tile.promotions
-);
+    className, team, level, record,
+    tile.weaponExpRecords, tile.promotions, tile.statBoosts
+  );
 
   if (!unit) return null;
 
+  applyArmory(unit, tile);
   giveLuckyWeapon(unit);
   rollPromotionShop(unit);
 
