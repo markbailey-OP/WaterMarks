@@ -5,16 +5,26 @@ import {
   gameCursor,
   getGold,
   setGold,
-  addGold,
   getUnitPosition,
   getRosterType
 } from "../gameState.js";
 import { pushInputContext, popInputContext } from "../input.js";
+import { MAX_INVENTORY } from "../inventory.js";
 import {
-  addItem,
-  equipNextAvailableWeapon,
-  MAX_INVENTORY
-} from "../inventory.js";
+  ARMORY_COST_MULTIPLIER,
+  getArmoryCost,
+  getArmory,
+  getArmoryItems,
+  canReplace,
+  itemKey,
+  addToArmory,
+  replaceInArmory,
+  STAT_BOOST_LIMIT,
+  getStatRecord,
+  getStatBoostCost,
+  describeStatGains,
+  addStatBoost
+} from "../armory.js";
 import { 
   isPromoted,
   getClassTier
@@ -46,7 +56,8 @@ const ITEM_CATEGORIES = [
   ["Light", "Light"],
   ["Dark", "Dark"],
   ["Staff", "Staves"],
-  ["Consumable", "Consumables"]
+  ["Consumable", "Consumables"],
+  ["Stat", "STATS"]
 ];
 
 // Classes that can never be bought.
@@ -121,7 +132,7 @@ function getItemCatalog() {
     itemCatalog.push({
       Cls,
       name: sample.name,
-      type: sample.type,
+      type: sample.statBoost ? "Stat" : sample.type,
       rank: sample.rank,
       price: sample.worth
     });
@@ -145,23 +156,6 @@ export function getPurchasableUnits(team) {
     .filter(name => canBuyUnit(team, name))
     .map(name => ({ name, price: getUnitPrice(name) }))
     .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
-}
-
-// Selling gives half the worth, scaled by remaining uses.
-// Gems sell for their full worth. Returns 0 if unsellable.
-function getSellPrice(item) {
-  if (!Number.isFinite(item?.worth) || item.worth <= 0) return 0;
-
-  if (/\bGem$/i.test(item.name)) return item.worth;
-
-  const ratio =
-    Number.isFinite(item.uses) &&
-    Number.isFinite(item.maxUses) &&
-    item.maxUses > 0
-      ? item.uses / item.maxUses
-      : 1;
-
-  return Math.floor(item.worth * ratio / 2);
 }
 
 // Owned forts that do not yet offer this unit, in index order.
@@ -421,14 +415,15 @@ function hideMenu() {
 // RENDERING
 // ==========================================
 
-function button(action, label, { data = {}, unavailable = false } = {}) {
+function button(action, label, { data = {}, unavailable = false, disabled = false } = {}) {
   const attributes = Object.entries(data)
     .map(([key, value]) => `data-${key}="${escapeHtml(value)}"`)
     .join(" ");
 
   return `
     <button type="button" data-action="${action}" ${attributes}
-            class="${unavailable ? "shop-unavailable" : ""}">
+            ${disabled ? "disabled" : ""}
+            class="${unavailable || disabled ? "shop-unavailable" : ""}">
       ${escapeHtml(label)}
     </button>`;
 }
@@ -440,7 +435,6 @@ function render(keepSelection = false) {
   if (!unit) return;
 
   const team = unit.team;
-  const inventory = unit.inventory ?? [];
   const gold = getGold(team);
 
   let title = "SHOP";
@@ -448,23 +442,22 @@ function render(keepSelection = false) {
 
   switch (screen) {
     case "root":
-      body =
-        button("buy", "BUY") +
-        button("sell", "SELL") +
-        button("leave", "LEAVE");
-      break;
+	  body =
+	    button("buy", "BUY") +
+	    button("leave", "LEAVE");
+	  break;
 
     case "buy":
       title = "BUY";
       body =
-        button("buy-items", "ITEMS") +
+        button("buy-items", "ARMORY") +
         button("buy-units", "UNITS") +
         button("buy-ballistae", "BALLISTAE") +
         button("back", "BACK");
       break;
 
     case "categories":
-      title = "BUY ITEMS";
+      title = "ARMORY";
       body =
         ITEM_CATEGORIES.map(([type, label]) =>
           button("category", `${label} (${getCategoryItems(type).length})`, {
@@ -474,26 +467,29 @@ function render(keepSelection = false) {
         button("back", "BACK");
       break;
 
-    case "items": {
-      const label = ITEM_CATEGORIES.find(([type]) => type === category)?.[1];
-      title = label ? label.toUpperCase() : "ITEMS";
-
-      body =
-        `<p class="shop-sub">Carrying ${inventory.length}/${MAX_INVENTORY}</p>` +
-        getCategoryItems(category).map((entry, index) =>
-          button(
-            "buy-item",
-            `${entry.name}${entry.rank ? ` (${entry.rank})` : ""} - ${entry.price}G`,
-            {
-              data: { index },
-              unavailable:
-                gold < entry.price || inventory.length >= MAX_INVENTORY
-            }
-          )
-        ).join("") +
-        button("back", "BACK");
-      break;
-    }
+	case "items": {
+	  const label = ITEM_CATEGORIES.find(([type]) => type === category)?.[1];
+	  const stat = category === "Stat";
+	  const factor = stat ? 1 : ARMORY_COST_MULTIPLIER;
+	
+	  title = label ? label.toUpperCase() : "ITEMS";
+	
+	  body =
+	    (stat
+	      ? `<p class="shop-sub">Boosts a class's future spawns. ` +
+	        `Each booster costs more. Base price shown.</p>`
+	      : `<p class="shop-sub">Adds to a unit's default kit at a fort. ` +
+	        `Cost: ${ARMORY_COST_MULTIPLIER}x worth.</p>`) +
+	    getCategoryItems(category).map((entry, index) =>
+	      button(
+	        "buy-item",
+	        `${entry.name}${entry.rank ? ` (${entry.rank})` : ""} - ${entry.price * factor}G`,
+	        { data: { index }, unavailable: !stat && gold < entry.price * factor }
+	      )
+	    ).join("") +
+	    button("back", "BACK");
+	  break;
+	}
 
     case "units": {
       title = "BUY UNITS";
@@ -528,25 +524,86 @@ function render(keepSelection = false) {
         button("back", "BACK");
       break;
     }
+    
+    case "armory-units": {
+	  const tile = armoryFort();
+	
+	  title = "SELECT UNIT";
+	  body =
+	    `<p class="shop-sub">Fort ${escapeHtml(tile?.index ?? "")}: ` +
+	    `${escapeHtml(pending?.entry.name)}</p>` +
+	    (tile ? getAvailableUnits(team, tile) : []).map(name =>
+	      button("armory-unit", name, { data: { unit: name } })
+	    ).join("") +
+	    button("back", "BACK");
+	  break;
+	}
+	
+	case "armory-mode": {
+	  const tile = armoryFort();
+	  const item = new pending.entry.Cls();
+	  const list = tile ? getArmory(tile, pending.className) : [];
+	  const kit = tile ? getArmoryItems(tile, pending.className) : [];
+	  const cost = getArmoryCost(item);
+	
+	  const replaceable = kit.some(old =>
+	    canReplace(old, item) && itemKey(old) !== itemKey(item)
+	  );
+	
+	  title = pending.className.toUpperCase();
+	  body =
+	    `<p class="shop-sub">Kit ${list.length}/${MAX_INVENTORY}: ` +
+	    `${escapeHtml(kit.map(old => old?.name ?? "?").join(", ") || "empty")}</p>` +
+	    button("armory-add", `ADD - ${cost}G`, {
+	      disabled: list.length >= MAX_INVENTORY,
+	      unavailable: gold < cost
+	    }) +
+	    button("armory-replace", "REPLACE", { disabled: !replaceable }) +
+	    button("back", "BACK");
+	  break;
+	}
+	
+	case "armory-old": {
+	  const tile = armoryFort();
+	  const item = new pending.entry.Cls();
+	  const kit = tile ? getArmoryItems(tile, pending.className) : [];
+	
+	  title = "REPLACE";
+	  body =
+	    `<p class="shop-sub">Replace with ${escapeHtml(item.name)}.</p>` +
+	    kit.map((old, index) => {
+	      const ok = canReplace(old, item) && itemKey(old) !== itemKey(item);
+	      const cost = getArmoryCost(item, old);
+	
+	      return button(
+	        "armory-swap",
+	        ok ? `${old.name} - ${cost}G` : `${old?.name ?? "?"} (can't)`,
+	        { data: { index }, disabled: !ok, unavailable: ok && gold < cost }
+	      );
+	    }).join("") +
+	    button("back", "BACK");
+	  break;
+	}
+	
+	case "stat-buy": {
+  const tile = armoryFort();
+  const item = new pending.entry.Cls();
+  const record = getStatRecord(tile, pending.className);
+  const cost = getStatBoostCost(item, record);
+  const full = record.count >= STAT_BOOST_LIMIT;
 
-    case "sell":
-      title = "SELL";
-
-      body =
-        (inventory.length === 0 ? "<p>Nothing to sell.</p>" : "") +
-        inventory.map((item, index) => {
-          const price = getSellPrice(item);
-
-          return button(
-            "sell-item",
-            price > 0
-              ? `${item.name} - ${price}G`
-              : `${item.name} (can't sell)`,
-            { data: { index }, unavailable: price <= 0 }
-          );
-        }).join("") +
-        button("back", "BACK");
-      break;
+  title = pending.className.toUpperCase();
+  body =
+    `<p class="shop-sub">${escapeHtml(item.name)}: ${escapeHtml(item.effect)}</p>` +
+    `<p class="shop-sub">Boosters ${record.count}/${STAT_BOOST_LIMIT}. ` +
+    `Now: ${escapeHtml(describeStatGains(record))}</p>` +
+    button("stat-confirm", full ? "LIMIT REACHED" : `BUY - ${cost}G`, {
+      disabled: full,
+      unavailable: gold < cost
+    }) +
+    button("back", "BACK");
+  break;
+}
 
     case "confirm": {
       const fort = pending?.forts[pending.index];
@@ -619,11 +676,6 @@ function handleAction(action, target) {
       render();
       break;
 
-    case "sell":
-      setScreen("sell");
-      render();
-      break;
-
     case "leave":
       closeShop();
       break;
@@ -660,15 +712,34 @@ function handleAction(action, target) {
       break;
 
     case "buy-item":
-      purchaseItem(getCategoryItems(category)[Number(target.dataset.index)]);
-      break;
+	  startArmoryFort(getCategoryItems(category)[Number(target.dataset.index)]);
+	  break;
+	
+	case "armory-unit":
+  pending.className = target.dataset.unit;
+  setScreen(pending.entry.type === "Stat" ? "stat-buy" : "armory-mode");
+  render();
+  break;
+
+case "stat-confirm":
+  statBuy();
+  break;
+	
+	case "armory-add":
+	  armoryBuy(null);
+	  break;
+	
+	case "armory-replace":
+	  setScreen("armory-old");
+	  render();
+	  break;
+	
+	case "armory-swap":
+	  armoryBuy(Number(target.dataset.index));
+	  break;
 
     case "buy-unit":
       startFortSelection(target.dataset.unit);
-      break;
-
-    case "sell-item":
-      sellItem(Number(target.dataset.index));
       break;
 
     case "confirm-purchase":
@@ -678,7 +749,7 @@ function handleAction(action, target) {
     case "cancel-purchase":
       cancelConfirm();
       break;
-
+ 
     case "back":
       goBack();
       break;
@@ -692,7 +763,6 @@ function goBack() {
       return;
 
     case "buy":
-    case "sell":
       setScreen("root");
       break;
 
@@ -705,6 +775,22 @@ function goBack() {
     case "items":
       setScreen("categories");
       break;
+      
+    case "armory-units":
+	  cancelConfirm();   // back to choosing a fort
+	  return;
+	
+	case "armory-mode":
+	  setScreen("armory-units");
+	  break;
+	
+	case "armory-old":
+	  setScreen("armory-mode");
+	  break;
+	
+	 case "stat-buy":
+  setScreen("armory-units");
+  break;
 
     case "confirm":
       cancelConfirm();
@@ -715,68 +801,139 @@ function goBack() {
 }
 
 // ==========================================
-// BUYING AND SELLING ITEMS
-// ==========================================
-
-function purchaseItem(entry) {
-  if (!entry || !shopUser) return;
-
-  const unit = shopUser;
-  const team = unit.team;
-
-  unit.inventory ??= [];
-
-  if (unit.inventory.length >= MAX_INVENTORY) {
-    message = `Inventory full (${MAX_INVENTORY}/${MAX_INVENTORY}).`;
-  } else if (getGold(team) < entry.price) {
-    message = "Not enough gold.";
-  } else {
-    setGold(team, getGold(team) - entry.price);
-    addItem(unit, new entry.Cls());
-    transacted = true;
-
-    // Only equips if the unit has nothing usable equipped.
-    equipNextAvailableWeapon(unit);
-
-    message = `Bought ${entry.name}.`;
-  }
-
-  render(true);
-}
-
-function sellItem(index) {
-  const unit = shopUser;
-  const item = unit?.inventory?.[index];
-
-  if (!item) return;
-
-  const price = getSellPrice(item);
-
-  if (price <= 0) {
-    message = "This item can't be sold.";
-    render(true);
-    return;
-  }
-
-  unit.inventory.splice(index, 1);
-
-  if (unit.equippedWeapon === item) unit.equippedWeapon = null;
-  item.equipped = false;
-
-  addGold(unit.team, price);
-  equipNextAvailableWeapon(unit);
-  transacted = true;
-
-  message = `Sold ${item.name} for ${price}G.`;
-  render(true);
-}
-
-// ==========================================
 // BUYING UNITS (FORT SELECTION)
 // ==========================================
 
 function restoreCursor() {
   if (userPosition) gameCursor.moveToTarget(userPosition);
+}
+
+// Every fort this team owns, in index order.
+function getArmoryForts(team) {
+  const forts = [];
+
+  for (let y = 0; y < gameGrid.length; y++) {
+    for (let x = 0; x < gameGrid[y].length; x++) {
+      const tile = gameGrid[y][x];
+
+      if (tile?.name === "Fort" && tile.owner === team) {
+        forts.push({ x, y, index: tile.index ?? 0 });
+      }
+    }
+  }
+
+  return forts.sort((a, b) => a.index - b.index);
+}
+
+// The fort tile chosen for the armory purchase.
+function armoryFort() {
+  const fort = pending?.forts?.[pending.index];
+
+  return fort ? gameGrid[fort.y]?.[fort.x] : null;
+}
+
+// Item chosen: now pick a fort with the cursor.
+function startArmoryFort(entry) {
+  if (!entry || !shopUser) return;
+
+  const forts = getArmoryForts(shopUser.team);
+
+  if (forts.length === 0) {
+    message = "You don't own any forts.";
+    render(true);
+    return;
+  }
+
+  pending = { kind: "armory", entry, forts, index: 0, className: null };
+  screen = "targeting";
+
+  hideMenu();
+  setInput(fortTargetInput);
+  gameCursor.moveToTarget(forts[0]);
+}
+
+// oldIndex null = ADD, otherwise REPLACE that record entry.
+function armoryBuy(oldIndex) {
+  const tile = armoryFort();
+
+  if (!pending || pending.kind !== "armory" || !tile || !shopUser) return;
+
+  const team = shopUser.team;
+  const { className } = pending;
+  const item = new pending.entry.Cls();
+  const key = itemKey(item);
+  const old = oldIndex === null
+    ? null
+    : getArmoryItems(tile, className)[oldIndex];
+  const cost = getArmoryCost(item, old);
+
+  let result;
+
+  if (tile.owner !== team) {
+    result = "That fort is no longer yours.";
+  } else if (getGold(team) < cost) {
+    message = "Not enough gold.";
+    render(true);
+    return;
+  } else {
+    const done = old
+      ? replaceInArmory(tile, className, oldIndex, key)
+      : addToArmory(tile, className, key);
+
+    if (!done) {
+      result = "Can't do that.";
+    } else {
+      setGold(team, getGold(team) - cost);
+      transacted = true;
+
+      const price = cost > 0 ? `${cost}G` : "free";
+
+      result = old
+        ? `${className}: ${old.name} replaced by ${item.name} (${price}).`
+        : `${item.name} added to ${className} (${price}).`;
+    }
+  }
+
+  pending = null;
+  restoreCursor();
+
+  setScreen("items");
+  message = result;
+  render();
+}
+
+function statBuy() {
+  const tile = armoryFort();
+
+  if (!pending || pending.kind !== "armory" || !tile || !shopUser) return;
+
+  const team = shopUser.team;
+  const { className } = pending;
+  const item = new pending.entry.Cls();
+  const cost = getStatBoostCost(item, getStatRecord(tile, className));
+
+  let result;
+
+  if (tile.owner !== team) {
+    result = "That fort is no longer yours.";
+  } else if (getGold(team) < cost) {
+    message = "Not enough gold.";
+    render(true);
+    return;
+  } else if (!addStatBoost(tile, className, item)) {
+    result = "Can't do that.";
+  } else {
+    setGold(team, getGold(team) - cost);
+    transacted = true;
+    result = `${className}: ${item.name} added (${cost}G).`;
+  }
+
+  pending = null;
+  restoreCursor();
+
+  setScreen("items");
+  message = result;
+  render();
 }
 
 function startFortSelection(className) {
@@ -882,7 +1039,7 @@ function selectFort() {
   if (index === -1) return;
 
   pending.index = index;
-  screen = "confirm";
+  screen = pending.kind === "armory" ? "armory-units" : "confirm";
   message = "";
   selectedIndex = 0;
 
@@ -897,12 +1054,15 @@ function cancelTargeting() {
     return;
   }
 
-  const wasBallista =
-    pending?.kind === "ballista" || pending?.kind === "reload";
+  const kind = pending?.kind;
   pending = null;
   restoreCursor();
 
-  setScreen(wasBallista ? "ballistae" : "units");
+  setScreen(
+    kind === "ballista" || kind === "reload" ? "ballistae"
+      : kind === "armory" ? "items"
+      : "units"
+  );
   render();
   showMenu();
   setInput(menuInput);
