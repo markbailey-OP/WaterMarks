@@ -178,9 +178,9 @@ export class Rescue extends Staff {
   }
 }
 
-export class Torch extends Staff {
+export class Illuminate extends Staff {
   constructor() {
-    super("Torch", {
+    super("Illuminate", {
       rank: "D",
       range: "1~Mag/2",
       uses: 10,

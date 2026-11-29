@@ -26,6 +26,7 @@ export class Consumable extends Item {
         if (stats.plunder !== undefined) this.plunder = stats.plunder;
         if (stats.cures !== undefined) this.cures = stats.cures;
         if (stats.resBoost !== undefined) this.resBoost = stats.resBoost;
+        if (stats.statBoost !== undefined) this.statBoost = stats.statBoost;
   }
 }
 // Healing and status items
@@ -91,6 +92,7 @@ export class AngelicRobe extends Consumable {
     super("Angelic Robe", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "hp", amount: 7 },
       effect: "Permanently raises maximum HP by 7."
     });
   }
@@ -101,6 +103,7 @@ export class EnergyRing extends Consumable {
     super("Energy Ring", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "power", amount: 2 },
       effect: "Permanently raises Strength/Magic by 2."
     });
   }
@@ -111,6 +114,7 @@ export class SecretBook extends Consumable {
     super("Secret Book", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "skl", amount: 2 },
       effect: "Permanently raises Skill by 2."
     });
   }
@@ -121,6 +125,7 @@ export class Speedwing extends Consumable {
     super("Speedwing", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "spd", amount: 2 },
       effect: "Permanently raises Speed by 2."
     });
   }
@@ -131,6 +136,7 @@ export class GoddessIcon extends Consumable {
     super("Goddess Icon", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "lck", amount: 2 },
       effect: "Permanently raises Luck by 2."
     });
   }
@@ -141,6 +147,7 @@ export class Dragonshield extends Consumable {
     super("Dragonshield", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "def", amount: 2 },
       effect: "Permanently raises Defence by 2."
     });
   }
@@ -151,6 +158,7 @@ export class Talisman extends Consumable {
     super("Talisman", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "res", amount: 2 },
       effect: "Permanently raises Resistance by 2."
     });
   }
@@ -161,6 +169,7 @@ export class Swiftsole extends Consumable {
     super("Swiftsole", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "move", amount: 2 },
       effect: "Permanently raises Movement by 2."
     });
   }
@@ -171,6 +180,7 @@ export class BodyRing extends Consumable {
     super("Body Ring", {
       uses: 1,
       worth: 8000,
+      statBoost: { stat: "con", amount: 2 },
       effect: "Permanently raises Constitution by 2."
     });
   }
