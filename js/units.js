@@ -718,7 +718,7 @@ export const CLASS_DATA = {
   Revenant: {
     code: "RE",
     stat: "str",
-    base: [25, 2, 0, 0, 0, 0, 4, 6],
+    base: [15, 2, 0, 0, 0, 0, 4, 6],
     growth: [95, 50, 30, 20, 10, 10, 13],
     ranks: {},
     promotionGains: {
@@ -732,7 +732,7 @@ export const CLASS_DATA = {
   Entombed: {
     code: "EN",
     stat: "str",
-    base: [35, 3, 0, 1, 0, 0, 5, 6],
+    base: [25, 3, 0, 1, 0, 0, 5, 6],
     growth: [85, 40, 25, 17, 50, 10, 13],
     caps: { hp: 60, str: 25, skl: 22, spd: 21,
       lck: 30, def: 24, res: 22, move: 15, con: 25 },
@@ -745,9 +745,9 @@ export const CLASS_DATA = {
   Bonewalker: {
     code: "BW",
     stat: "str",
-    base: [20, 4, 2, 3, 3, 0, 5, 7],
+    base: [14, 4, 2, 3, 3, 0, 4, 7],
     growth: [80, 50, 30, 20, 10, 12, 15],
-    ranks: { sword: "C", lance: "C" },
+    ranks: { sword: "E", lance: "E" },
     promotionGains: {
       Wight: { hp: 4, str: 3, skl: 3, spd: 3, def: 2, res: 2, con: 2, move: 1 },
       Gargoyle: { hp: 0, str: 2, skl: 1, spd: 3, def: 3, res: 0, con: 1, move: 1 },
@@ -758,11 +758,11 @@ export const CLASS_DATA = {
   Wight: {
     code: "WI",
     stat: "str",
-    base: [21, 7, 5, 6, 5, 2, 6, 9],
+    base: [21, 7, 5, 6, 5, 2, 5, 9],
     growth: [65, 25, 25, 20, 10, 15, 22],
     caps: { hp: 60, str: 24, skl: 28, spd: 26,
       lck: 30, def: 22, res: 23, move: 15, con: 25 },
-    ranks: { sword: "A", lance: "A" },
+    ranks: { sword: "C", lance: "C" },
     promotionGains: {
       Cyclops: { hp: 8, str: 1, skl: 0, spd: 0, def: 5, res: 0, con: 5, move: 0 }
     }

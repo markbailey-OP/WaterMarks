@@ -520,3 +520,30 @@ export function awardClassExp(unit, amount) {
     promotionNeeded: trainee && unit.lvl >= maxLevel
   };
 }
+
+// ==========================================
+// STAFF EXP SCALING (tweak these)
+// ==========================================
+
+// The multiplier never drops below this (0.1 = 10%).
+export const STAFF_EXP_MIN_FACTOR = 0.1;
+
+// Diminishing returns by the WIELDER's level only (the healed unit does
+// not matter). Level 1 gets 100%. Each level above 1 lowers it, using the
+// same (31 - gap) / 31 shape as combat EXP. Promoted classes add the same
+// +20 bonus combat gives them, which is a major reduction.
+export function staffExpFactor(unit) {
+  const gap = scaledLevel(unit) - LVL_FACTOR + getClassBonusA(unit);
+
+  return Math.max(STAFF_EXP_MIN_FACTOR, (31 - gap) / 31);
+}
+
+// The class EXP a staff use is worth for this wielder (at least 1).
+// awardClassExp applies the global EXP multiplier afterwards.
+export function getStaffExp(unit, staff) {
+  const base = staff?.exp ?? 0;
+
+  if (base <= 0) return 0;
+
+  return Math.max(1, Math.round(base * staffExpFactor(unit)));
+}
