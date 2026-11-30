@@ -1,4 +1,4 @@
-import { awardClassExp, awardWeaponExp } from "../exp.js";
+import { awardClassExp, awardWeaponExp, getStaffExp } from "../exp.js";
 import { consumeWeaponUse } from "../inventory.js";
 import { sleep } from "../utils.js";
 import {
@@ -23,7 +23,7 @@ async function finishStaffUse(user, staff) {
   const broke = consumeWeaponUse(user, staff);
   awardWeaponExp(user, staff, { weaponBroke: broke });
 
-  const result = awardClassExp(user, staff.exp ?? 0);
+    const result = awardClassExp(user, getStaffExp(user, staff));
 
   recordUnitLevel(user);
 
