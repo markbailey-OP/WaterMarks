@@ -10,18 +10,18 @@ export const WIN_RULES = {
 };
 
 export const MAP_LAYOUT = `
-O	P	P	M	M	D	#	F	F	$	H	F	F	#	.	.	.	T	T	O
-P	P	M	M	D	D	W	F	O	F	F	O	F	W	.	.	T	T	T	T
-P	M	M	D	D	D	#	F	O	O	O	O	F	#	T	.	.	.	T	T
-M	M	D	D	D	S	#	F	F	F	F	F	F	#	.	.	T	.	.	.
-M	D	D	D	D	S	#	#	#	F	F	#	#	#	.	T	.	.	.	.
-D	D	D	D	S	S	F	F	F	F	F	F	F	F	.	T	.	.	T	.
-S	M	D	D	M	M	#	#	#	W	W	#	#	#	.	.	T	.	.	.
-S	S	M	D	M	M	M	L	L	~	~	L	L	.	T	.	.	.	.	.
-S	S	S	D	D	D	D	L	.	G	G	.	L	.	.	.	.	.	T	.
-S	G	S	D	S	S	S	L	.	M	M	.	L	~	~	~	B	~	~	~
+O	T	T	.	.	.	#	F	F	$	H	F	F	#	D	M	M	P	P	O
+T	T	T	T	.	.	W	F	O	F	F	O	F	W	D	D	M	M	P	P
+T	.	.	.	.	T	#	F	O	O	O	O	F	#	D	D	D	M	M	P
+.	.	.	T	.	.	#	F	F	F	F	F	F	#	S	D	D	D	M	M
+.	.	.	.	T	.	#	#	#	F	F	#	#	#	S	D	D	D	D	M
+.	T	.	.	T	.	F	F	F	F	F	F	F	F	S	S	D	D	D	D
+.	.	.	.	.	.	#	#	#	W	W	#	#	#	M	M	D	D	M	S
+.	.	.	T	.	.	.	L	L	~	~	L	L	M	M	M	D	M	S	S
+.	T	T	.	.	T	.	L	.	G	G	.	L	S	S	S	D	S	S	S
+.	G	.	.	.	.	.	L	.	M	M	.	L	~	~	~	B	~	~	~
 ~	~	~	B	~	~	~	L	.	M	M	.	L	.	.	.	.	.	G	.
-S	S	S	D	S	S	S	L	.	G	G	.	L	.	T	.	.	.	.	.
+S	S	S	D	S	S	S	L	.	G	G	.	L	.	T	.	.	T	T	.
 S	S	M	D	M	M	M	L	L	~	~	L	L	.	.	.	T	.	.	.
 S	M	D	D	M	M	#	#	#	W	W	#	#	#	.	.	.	.	.	.
 D	D	D	D	S	S	F	F	F	F	F	F	F	F	.	T	.	.	T	.
@@ -88,13 +88,13 @@ export const STARTING_UNITS = [
   { x: 11, y: 17, unit: "Bonewalker", team: 4 },
   
     // Team 3 (Green), CPU defend
-  { x: 0,  y: 0,  unit: "Berserker", team: 3, level: 1, ai: "defend",
+  { x: 19,  y: 0,  unit: "Berserker", team: 3, level: 1, ai: "defend",
     promotedFrom: "Pirate", fromLevel: 10,
     items: [{ name: "LunarBrace", plunder: true }, "KillerAxe", "Tomahawk"], ranks: { axe: "A" } },
   { x: 0,  y: 19, unit: "Berserker", team: 3, level: 1, ai: "defend",
     promotedFrom: "Pirate", fromLevel: 10,
     items: [{ name: "LunarBrace", plunder: true }, "KillerAxe", "Tomahawk"], ranks: { axe: "A" } },
-  { x: 19, y: 0,  unit: "WyvernLord", team: 3, level: 1, ai: "defend",
+  { x: 0, y: 0,  unit: "WyvernLord", team: 3, level: 1, ai: "defend",
     promotedFrom: "WyvernRider", fromLevel: 10,
     items: [{ name: "SolarBrace", plunder: true }, "ShortSpear", "SilverLance"], ranks: { lance: "A" } },
   { x: 19, y: 19, unit: "WyvernLord", team: 3, level: 1, ai: "defend",
