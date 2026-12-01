@@ -61,7 +61,7 @@ export class ToxinLance extends Lance {
   constructor() {
     super("Toxin Lance", {
       rank: "E", wt: 8, might: 4, hit: 65, crit: 0,
-      uses: 40, worth: null, wExp: 1, poison: true,
+      uses: 40, worth: 800, wExp: 1, poison: true,
       effect: "Poisons on contact"
     });
   }
@@ -71,7 +71,7 @@ export class BraveLance extends Lance {
   constructor() {
     super("Brave Lance", {
       rank: "B", wt: 14, might: 10, hit: 70, crit: 0,
-      uses: 30, worth: 7500, wExp: 1, brave: true,
+      uses: 30, worth: 2500, wExp: 1, brave: true,
       effect: "Allows 2 consecutive hits"
     });
   }
@@ -112,7 +112,7 @@ export class Spear extends Lance {
     super("Spear", {
       rank: "B", range: [1, 2], wt: 10,
       might: 12, hit: 70, crit: 5,
-      uses: 15, worth: 9000, wExp: 1
+      uses: 15, worth: 2000, wExp: 1
     });
   }
 }
@@ -143,7 +143,7 @@ export class Reginleif extends Lance {
   constructor() {
     super("Reginleif", {
       rank: "D", wt: 8, might: 10, hit: 80, crit: 10,
-      uses: 45, worth: 7200, wExp: 2,
+      uses: 45, worth: 2500, wExp: 2,
       effect: "Effective against horseback and armoured units"
     });
   }
@@ -154,7 +154,7 @@ export class BrightLance extends Lance {
   constructor() {
     super("Bright Lance", {
       rank: "E", wt: 8, might: 7, hit: 80, crit: 5,
-      uses: 60, worth: null, wExp: 1,
+      uses: 60, worth: 1500, wExp: 1,
       effect: "Effective against monsters; unobtainable without codes"
     });
   }
@@ -164,7 +164,7 @@ export class Dragonspear extends Lance {
   constructor() {
     super("Dragonspear", {
       rank: "C", wt: 8, might: 10, hit: 70, crit: 0,
-      uses: 30, worth: 4500, wExp: 1,
+      uses: 30, worth: 2000, wExp: 1,
       effect: "Effective against dragon units"
     });
   }
@@ -174,7 +174,7 @@ export class Vidofnir extends Lance {
   constructor() {
     super("Vidofnir", {
       rank: "S", wt: 11, might: 15, hit: 85, crit: 0,
-      uses: 30, worth: null, wExp: 1,
+      uses: 30, worth: 5000, wExp: 1,
       effect: "Defence +5; effective against monsters"
     });
   }
@@ -184,7 +184,7 @@ export class Siegmund extends Lance {
   constructor() {
     super("Siegmund", {
       rank: "S", wt: 11, might: 17, hit: 80, crit: 0,
-      uses: 30, worth: null, wExp: 1,
+      uses: 30, worth: 5000, wExp: 1,
       effect: "Strength +5; effective against monsters"
     });
   }

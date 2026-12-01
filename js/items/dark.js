@@ -105,7 +105,7 @@ export class Eclipse extends Dark {
       crit: 0,
       uses: 5,
       wExp: 8,
-      worth: 4000,
+      worth: 2500,
       halvesHp: true,
       noCounter: true,
       effect: "Halves the enemy's current HP; cannot be countered."
@@ -144,9 +144,9 @@ export class Gleipnir extends Dark {
       hit: 80,
       crit: 0,
       uses: 30,
-      wExp: 3,
-      worth: "N/A",
-      effect: "Skill +5."
+      wExp: 1,
+      worth: 5000,
+      effect: "Skill +5. Effective against monsters."
     });
   }
 }
@@ -160,10 +160,10 @@ export class Naglfar extends Dark {
       might: 25,
       hit: 95,
       crit: 0,
-      uses: "N/A",
+      uses: 30,
       wExp: 1,
-      worth: "N/A",
-      effect: "NONE"
+      worth: 5000,
+      effect: "Necromancer only"
     });
   }
 }

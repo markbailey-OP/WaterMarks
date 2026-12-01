@@ -86,7 +86,7 @@ export class Purge extends Light {
       crit: 5,
       uses: 5,
       wExp: 3,
-      worth: 3000,
+      worth: 2500,
       noCounter: true,
       effect: "NONE"
     });
@@ -106,7 +106,7 @@ export class Aura extends Light {
       crit: 15,
       uses: 20,
       wExp: 1,
-      worth: 8000,
+      worth: 2000,
       effect: "NONE"
     });
   }
@@ -125,7 +125,7 @@ export class Ivaldi extends Light {
       crit: 5,
       uses: 30,
       wExp: 1,
-      worth: "N/A",
+      worth: 5000,
       effect: "Defense +5; effective against monsters."
     });
   }

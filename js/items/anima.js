@@ -104,7 +104,7 @@ export class Fimbulvetr extends Anima {
       crit: 0,
       uses: 20,
       wExp: 1,
-      worth: 6000,
+      worth: 2000,
       effect: "NONE"
     });
   }
@@ -121,7 +121,7 @@ export class Excalibur extends Anima {
       crit: 10,
       uses: 30,
       wExp: 1,
-      worth: "N/A",
+      worth: 5000,
       effect: "Speed +5; effective against monsters."
     });
   }
@@ -142,7 +142,7 @@ export class Alacalibur extends Anima {
       uses: 20,
       wExp: 1,
       worth: 1100,
-      effect: "Effective against flying units; cannot normally be obtained."
+      effect: "Effective against flying units."
     });
   }
 }

@@ -133,7 +133,7 @@ export class Hatchet extends Axe {
     super("Hatchet", {
       rank: "E", range: [1, 2], wt: 5,
       might: 4, hit: 85, crit: 0,
-      uses: 50, worth: null, wExp: 1
+      uses: 50, worth: 400, wExp: 1
     });
   }
 }
@@ -174,8 +174,8 @@ export class Fiendcleaver extends Axe {
   constructor() {
     super("Fiendcleaver", {
       rank: "E", wt: 10, might: 8, hit: 75, crit: 5,
-      uses: 60, worth: null, wExp: 1,
-      effect: "Effective against monsters; unobtainable without codes"
+      uses: 60, worth: 1000, wExp: 1,
+      effect: "Effective against monsters."
     });
   }
 }
@@ -194,7 +194,7 @@ export class Garm extends Axe {
   constructor() {
     super("Garm", {
       rank: "S", wt: 13, might: 20, hit: 75, crit: 0,
-      uses: 30, worth: null, wExp: 1,
+      uses: 30, worth: 5000, wExp: 1,
       effect: "Speed +5; effective against monsters"
     });
   }

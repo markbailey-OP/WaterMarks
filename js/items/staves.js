@@ -22,7 +22,7 @@ export class Heal extends Staff {
       range: 1,
       uses: 30,
       wExp: 2,
-      exp: 11
+      exp: 11,
       worth: 600,
       effect: "Restores an adjacent ally's HP by the user's Magic + 10."
     });
