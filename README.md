@@ -220,10 +220,10 @@ A unit can promote when it reaches the promotion level (**5** with `LVL_FACTOR =
 | Tier | How it promotes |
 |---|---|
 | **Trainee** (level cap 5) | Promotes freely once at the cap. |
-| **Middle tier** | Needs a promotion item in its inventory, which is used up. A class-specific item is used first, otherwise a **Master Seal**. |
+| **Middle tier** | Needs a promotion item in its inventory, which is used up. A class-specific item is used first, otherwise a **Master Seal**. Monster classes promote freely, except **Medium**, which needs a Guiding Ring. |
 | **Promoted** | Cannot promote. |
 
-**Promotion items** (class crests): Hero Crest (Mercenary, Myrmidon, Fighter), Knight Crest (Cavalier, Knight), Orion's Bolt (Archer), Elysian Whip (Pegasus Knight, Wyvern Rider), Guiding Ring (Mage, Monk, Priest, Cleric, Shaman, Troubadour), Ocean Seal (Thief, Pirate). Master Seal works for any middle-tier class.
+**Promotion items** (class crests): Hero Crest (Mercenary, Myrmidon, Fighter), Knight Crest (Cavalier, Knight), Orion's Bolt (Archer), Elysian Whip (Pegasus Knight, Wyvern Rider), Guiding Ring (Mage, Monk, Priest, Cleric, Shaman, Medium, Troubadour), Ocean Seal (Thief, Pirate). Master Seal works for any middle-tier class.
 
 **What promotion does:**
 - The unit gets the class's promotion stat gains (limited by the new class's caps), changes class, and returns to **level 1 with 0 EXP**. The old level is shown in brackets: `(5) 1`.
@@ -282,6 +282,7 @@ Revenant   -> Entombed -> Cyclops
 Bonewalker -> Wight    -> Cyclops
            -> Gargoyle -> Deathgoyle
            -> Tarvos   -> Maelduin
+Initiate   -> Medium   -> Necromancer   (Medium needs a Guiding Ring)
 ```
 
 **Tiers:** trainee classes (Trainee, Recruit, Pupil, Journeyman, Revenant, Bonewalker), middle tier (most base classes, plus Entombed and Wight), and promoted classes.
@@ -350,12 +351,10 @@ Each team starts with **1000 gold**. It is earned by defeating units (10 × EXP)
 Stand on a **Shop** tile and choose **SHOP**. Completing any purchase or sale ends the unit's action.
 
 **Buy**
-- **Items** by category (swords, lances, axes, bows, Anima, Light, Dark, staves, consumables). The price is the item's worth, and your inventory must have room. Gems and unobtainable items are not sold.
+- **Items** by category (swords, lances, axes, bows, Anima, Light, Dark, staves, consumables). The price is the item's worth times a factor, and are added to a unit's starting kit at spawn. 
 - **Units:** adds a class to the roster of a fort you own (you choose which). Price is **population weight × 1000**. A team buys only classes of its own roster type: **human teams buy human classes and monster teams buy monster classes**. Never buyable: Lords, Dancers, Phantoms, Manakete, Gorgon Eggs, Draco Zombies and the Demon King. Promoted and many middle-tier classes (Cavalier, Knight, Fighter, Pirate, Mage, Monk, Shaman, Priest, Wyvern Rider, Pegasus Knight, Brigand, Mercenary, Myrmidon, Soldier) only appear **after your team has promoted into them** (or used a Brace).
+- **Promotion items** (Promo) go straight into your inventory at base price. If your inventory is full, you choose an item to replace; the replaced item is lost with no refund.
 - **Ballistae:** upgrade or reload a ballista that one of your units is standing on (see [Ballistae](#ballistae)).
-
-**Sell**
-- Normal items sell for **half their worth, scaled by the uses left**. Gems sell for full worth. Items with no worth cannot be sold.
 
 ---
 
@@ -450,7 +449,7 @@ Monsters are mostly Green's army and use weapons with no rank (claws, fangs, eye
 
 - **Starting weapons:** each monster class has a default (Revenant: Rotten Claw, Bael: Poison Claw, Mogall: Evil Eye, Gorgon: Demon Surge, and so on).
 - **Promotion:** the claw is replaced with the new class's own, or dropped, and weapons the new class cannot use are discarded.
-- **CPU monsters** roll **once**, when they first reach the promotion level, for a **50%** chance to promote. A failure means they never do. A monster that passes promotes on its next turn, and the next tier gets a fresh roll.
+- **CPU monsters** roll **once**, when they first reach the promotion level, for a **50%** chance to promote. A failure means they never do. A monster that passes promotes on its next turn, and the next tier gets a fresh roll. **Medium** is the exception: it buys a Guiding Ring like a human class.
 - Monster forts and caves start with just **Revenant and Bonewalker** and gain promoted forms as units promote.
 - Cyclops, Gorgon and the like use normal weapons after promotion.
 - Special monsters: the **Gorgon Egg** (inflicts stone), **Draco Zombie** and the **Demon King** (huge stats, `DemonLight` weapon).
