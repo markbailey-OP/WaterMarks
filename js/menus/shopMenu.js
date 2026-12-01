@@ -488,9 +488,9 @@ function render(keepSelection = false) {
 	    (stat
 	      ? `<p class="shop-sub">Boosts a class's future spawns. ` +
 	        `Each booster costs more. Base price shown.</p>`
-	      : promo
-	        ? `<p class="shop-sub">Goes straight into your inventory ` +
-	          `(${carried}/${MAX_INVENTORY}). One use.</p>`
+           : promo
+          ? `<p class="shop-sub">Goes into your inventory ` +
+            `(${carried}/${MAX_INVENTORY}). If full, you choose an item to replace. One use.</p>`
 	        : `<p class="shop-sub">Adds to a unit's default kit at a fort. ` +
 	          `Cost: ${ARMORY_COST_MULTIPLIER}x worth.</p>`) +
 	    getCategoryItems(category).map((entry, index) =>
@@ -499,10 +499,7 @@ function render(keepSelection = false) {
 	        `${entry.name}${entry.rank ? ` (${entry.rank})` : ""} - ${entry.price * factor}G`,
 	        {
 	          data: { index },
-	          unavailable: !stat && (
-	            gold < entry.price * factor ||
-	            (promo && carried >= MAX_INVENTORY)
-	          )
+    	      unavailable: !stat && gold < entry.price * factor
 	        }
 	      )
 	    ).join("") +
@@ -623,6 +620,23 @@ function render(keepSelection = false) {
     button("back", "BACK");
   break;
 }
+
+    case "promo-replace": {
+      title = "REPLACE ITEM";
+      body =
+        `<p class="shop-sub">Inventory full. Replace an item with ` +
+        `${escapeHtml(pending?.entry.name)} (${escapeHtml(pending?.entry.price)}G). ` +
+        `The old item is lost.</p>` +
+        (unit.inventory ?? []).map((old, index) =>
+          button(
+            "promo-swap",
+            `${old.name} (${Number.isFinite(old.uses) ? old.uses : "∞"})`,
+            { data: { index } }
+          )
+        ).join("") +
+        button("back", "BACK");
+      break;
+    }
 
     case "confirm": {
       const fort = pending?.forts[pending.index];
@@ -764,6 +778,10 @@ case "stat-confirm":
     case "buy-unit":
       startFortSelection(target.dataset.unit);
       break;
+      
+    case "promo-swap":
+      replaceWithPromo(Number(target.dataset.index));
+      break;
 
     case "confirm-purchase":
       confirmPurchase();
@@ -814,6 +832,11 @@ function goBack() {
 	 case "stat-buy":
   setScreen("armory-units");
   break;
+  
+    case "promo-replace":
+      pending = null;
+      setScreen("items");
+      break;
 
     case "confirm":
       cancelConfirm();
@@ -946,8 +969,8 @@ function armoryBuy(oldIndex) {
   render();
 }
 
-// Promotion items skip the armory: base price, straight into the
-// buyer's inventory.
+// Promotion items skip the armory: base price, straight into the buyer's
+// inventory. With a full inventory the player picks an item to replace.
 function purchasePromo(entry) {
   if (!entry || !shopUser) return;
 
@@ -956,20 +979,59 @@ function purchasePromo(entry) {
 
   unit.inventory ??= [];
 
+  if (getGold(team) < entry.price) {
+    message = "Not enough gold.";
+    render(true);
+    return;
+  }
+
   if (unit.inventory.length >= MAX_INVENTORY) {
-    message = `Inventory full (${MAX_INVENTORY}/${MAX_INVENTORY}).`;
+    pending = { kind: "promo", entry };
+    setScreen("promo-replace");
+    render();
+    return;
+  }
+
+  setGold(team, getGold(team) - entry.price);
+  addItem(unit, new entry.Cls());
+  equipNextAvailableWeapon(unit);
+  transacted = true;
+
+  message = `Bought ${entry.name}.`;
+  render(true);
+}
+
+// The replaced item is lost (no refund).
+function replaceWithPromo(index) {
+  const entry = pending?.entry;
+  const unit = shopUser;
+
+  pending = null;
+
+  if (!entry || !unit) return;
+
+  const old = unit.inventory?.[index];
+  const team = unit.team;
+
+  if (!old) {
+    message = "Can't do that.";
   } else if (getGold(team) < entry.price) {
     message = "Not enough gold.";
   } else {
     setGold(team, getGold(team) - entry.price);
-    addItem(unit, new entry.Cls());
+
+    old.equipped = false;
+    if (unit.equippedWeapon === old) unit.equippedWeapon = null;
+
+    unit.inventory[index] = new entry.Cls();
     equipNextAvailableWeapon(unit);
     transacted = true;
 
-    message = `Bought ${entry.name}.`;
+    message = `${old.name} replaced by ${entry.name}.`;
   }
 
-  render(true);
+  setScreen("items");
+  render();
 }
 
 function statBuy() {
