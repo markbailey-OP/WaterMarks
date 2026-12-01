@@ -46,17 +46,19 @@ export function getPromotionItem(unit) {
   );
 }
 
+// Middle-tier classes spend a promotion item. Monsters promote freely,
+// except Medium, which needs a Guiding Ring.
+export const requiresPromotionItem = unit =>
+  getClassTier(unit?.className) === 1 &&
+  (!isMonster(unit) || unit.className === "Medium");
+
 // Class names this unit can promote into right now.
 export function getPromotionOptions(unit) {
   if (!unit || isPromoted(unit)) return [];
   if ((unit.lvl ?? 1) < PROMOTION_LEVEL) return [];
 
   // Trainees promote freely; middle tier needs an item.
-    if (
-    getClassTier(unit.className) === 1 &&
-    !isMonster(unit) &&
-    !getPromotionItem(unit)
-  ) {
+  if (requiresPromotionItem(unit) && !getPromotionItem(unit)) {
     return [];
   }
 

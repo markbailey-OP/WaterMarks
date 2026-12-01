@@ -49,6 +49,7 @@ import {
   getPromotionOptions, 
   getPromotionItem, 
   getPromotionItemName,
+  requiresPromotionItem,
   PROMOTION_LEVEL
 } from "./promotion.js";
 import {
@@ -1207,8 +1208,7 @@ function needsPromotionItem(unit) {
   return (
     Boolean(unit) &&
     !isPromoted(unit) &&
-    getClassTier(unit.className) === 1 &&
-    !isMonster(unit) &&
+    requiresPromotionItem(unit) &&
     Object.keys(unit.promotionGains ?? {}).length > 0 &&
     (unit.lvl ?? 1) >= PROMO_MIN_LEVEL &&
     !getPromotionItem(unit)
@@ -1234,7 +1234,7 @@ function rollMonsterPromotion(unit) {
 // it never rolls again.
 export function rollPromotionShop(unit) {
   if (!unit || !isCpuSide(unit.team)) return false;
-  if (isMonster(unit)) return rollMonsterPromotion(unit);   
+  if (isMonster(unit) && !requiresPromotionItem(unit)) return rollMonsterPromotion(unit);   
   if (unit.promoShop) return true;
   if (!needsPromotionItem(unit)) return false;
   if (Math.random() >= promotionShopChance(unit)) return false;
@@ -1548,9 +1548,11 @@ async function takeUnitTurn(unit, ctx) {
   const promotions = getPromotionOptions(unit);
 
   // A monster only promotes if its one-time roll passed.
-  const mayPromote =
+    const mayPromote =
     promotions.length > 0 &&
-    (!isMonster(unit) || unit.monsterPromote === true);
+    (!isMonster(unit) || 
+    requiresPromotionItem(unit) || 
+    unit.monsterPromote === true);
 
   if (mayPromote) {
     unit.promoShop = false;

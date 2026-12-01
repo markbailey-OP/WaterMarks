@@ -16,6 +16,7 @@ import {
   applyPromotion,
   getPromotionOptions,
   getPromotionItem,
+  requiresPromotionItem,
   PROMOTION_LEVEL
 } from "./promotion.js";
 import {
@@ -763,7 +764,7 @@ export function promoteUnit(unit, className) {
   if (!getPromotionOptions(unit).includes(className)) return false;
 
   // Only middle-tier classes spend an item, and only the one who triggers it.
-  const item = getClassTier(unit.className) === 1 && !isMonster(unit)
+    const item = requiresPromotionItem(unit)
     ? getPromotionItem(unit)
     : null;
 
