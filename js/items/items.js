@@ -91,7 +91,7 @@ export class AngelicRobe extends Consumable {
   constructor() {
     super("Angelic Robe", {
       uses: 1,
-      worth: 8000,
+      worth: 3500,
       statBoost: { stat: "hp", amount: 7 },
       effect: "Permanently raises maximum HP by 7."
     });
@@ -102,7 +102,7 @@ export class EnergyRing extends Consumable {
   constructor() {
     super("Energy Ring", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "power", amount: 2 },
       effect: "Permanently raises Strength/Magic by 2."
     });
@@ -113,7 +113,7 @@ export class SecretBook extends Consumable {
   constructor() {
     super("Secret Book", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "skl", amount: 2 },
       effect: "Permanently raises Skill by 2."
     });
@@ -124,7 +124,7 @@ export class Speedwing extends Consumable {
   constructor() {
     super("Speedwing", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "spd", amount: 2 },
       effect: "Permanently raises Speed by 2."
     });
@@ -135,7 +135,7 @@ export class GoddessIcon extends Consumable {
   constructor() {
     super("Goddess Icon", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "lck", amount: 2 },
       effect: "Permanently raises Luck by 2."
     });
@@ -146,7 +146,7 @@ export class Dragonshield extends Consumable {
   constructor() {
     super("Dragonshield", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "def", amount: 2 },
       effect: "Permanently raises Defence by 2."
     });
@@ -157,7 +157,7 @@ export class Talisman extends Consumable {
   constructor() {
     super("Talisman", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "res", amount: 2 },
       effect: "Permanently raises Resistance by 2."
     });
@@ -168,7 +168,7 @@ export class Swiftsole extends Consumable {
   constructor() {
     super("Swiftsole", {
       uses: 1,
-      worth: 8000,
+      worth: 4000,
       statBoost: { stat: "move", amount: 2 },
       effect: "Permanently raises Movement by 2."
     });
@@ -179,7 +179,7 @@ export class BodyRing extends Consumable {
   constructor() {
     super("Body Ring", {
       uses: 1,
-      worth: 8000,
+      worth: 3000,
       statBoost: { stat: "con", amount: 2 },
       effect: "Permanently raises Constitution by 2."
     });
@@ -190,7 +190,7 @@ export class MetisTome extends Consumable {
   constructor() {
     super("Metis's Tome", {
       uses: 1,
-      worth: "N/A",
+      worth: 5000,
       effect: "Permanently raises all of the user's growth rates by 5."
     });
   }
