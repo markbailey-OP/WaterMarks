@@ -26,6 +26,33 @@ const RANK_ORDER = {
   S: 5
 };
 
+// ==========================================
+// WEAPON STAT BONUSES (legendary weapons, only while wielded)
+// ==========================================
+
+const WEAPON_STAT_BONUSES = {
+  Sieglinde: { stat: "str", amount: 5 },
+  Siegmund: { stat: "str", amount: 5 },
+  Audhulma: { stat: "res", amount: 5 },
+  Vidofnir: { stat: "def", amount: 5 },
+  Ivaldi: { stat: "def", amount: 5 },
+  Garm: { stat: "spd", amount: 5 },
+  Excalibur: { stat: "spd", amount: 5 },
+  Nidhogg: { stat: "lck", amount: 5 },
+  Gleipnir: { stat: "skl", amount: 5 }
+};
+
+// The bonus this weapon gives to one stat (0 if none).
+export function getWeaponStatBonus(weapon, stat) {
+  const bonus = weapon?.statBonus ?? WEAPON_STAT_BONUSES[weapon?.name];
+
+  return bonus?.stat === stat ? bonus.amount : 0;
+}
+
+// The bonus from the unit's currently equipped weapon (for menus).
+export const getEquippedStatBonus = (unit, stat) =>
+  getWeaponStatBonus(unit?.equippedWeapon, stat);
+
 // --------------------------------------------------
 // WEAPON TRIANGLE
 // --------------------------------------------------
@@ -64,7 +91,7 @@ export function getWeaponTriangle(attackerWeapon, defenderWeapon) {
 // --------------------------------------------------
 
 export function calculateAttackSpeed(unit, weapon) {
-  const speed = unit.spd ?? 0;
+  const speed = (unit.spd ?? 0) + getWeaponStatBonus(weapon, "spd");
   const constitution = unit.con ?? 0;
   const weaponWeight = weapon?.wt ?? 0;
 
@@ -186,7 +213,7 @@ export const halfHp = unit => Math.floor((unit?.hp ?? 0) / 2);
 // WEAPON EFFECTIVENESS
 // --------------------------------------------------
 
-const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", "Valkyrie","Ranger"]);
+const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", "Valkyrie", "Ranger"]);
 const ARMORED_CLASSES = new Set(["Knight", "General", "GreatKnight"]);
 const FLYING_CLASSES = new Set(["PegasusKnight", "Falcoknight", "WyvernRider", "WyvernLord", "WyvernKnight", 
    "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",]);
@@ -264,15 +291,19 @@ export function calculateCombat(
     (isIndirect && (weapon.name === "Light Brand" || weapon.name === "Wind Sword"));
   const isMagical = MAGICAL_WEAPONS.has(weapon.type) || Boolean(isMagicSword);
 
-  const attackStat = isMagical
-    ? (attacker.mag ?? attacker.str ?? 0)
-    : (attacker.str ?? 0);
+    const usesMag = isMagical && attacker.mag != null;
 
-      const defenseStat = ignoresResistance(weapon)
+  const attackStat =
+    (usesMag ? attacker.mag : (attacker.str ?? 0)) +
+    getWeaponStatBonus(weapon, usesMag ? "mag" : "str");
+
+  const defenseStat = ignoresResistance(weapon)
     ? 0
     : isMagical
-      ? (defender.res ?? 0) + (defender.tempRes ?? 0)
-      : (defender.def ?? 0);
+      ? (defender.res ?? 0) + (defender.tempRes ?? 0) +
+        getWeaponStatBonus(defenderWeaponOverride, "res")
+      : (defender.def ?? 0) +
+        getWeaponStatBonus(defenderWeaponOverride, "def");
 
   // Weapon triangle.
   const triangle = getWeaponTriangle(weapon, defenderWeaponOverride);
@@ -300,7 +331,7 @@ export function calculateCombat(
 
   const defense = defenseStat + terrainDefense;
 
-      const halves = halvesHp(weapon);
+  const halves = halvesHp(weapon);
 
   const damage = halves
     ? halfHp(defender)
@@ -311,36 +342,39 @@ export function calculateCombat(
 
   const defenderAS = calculateAttackSpeed(defender, defenderWeaponOverride);
 
+  const atkSkl = (attacker.skl ?? 0) + getWeaponStatBonus(weapon, "skl");
+  const atkLck = (attacker.lck ?? 0) + getWeaponStatBonus(weapon, "lck");
+  const defLck =
+    (defender.lck ?? 0) + getWeaponStatBonus(defenderWeaponOverride, "lck");
+    
   // Avoid.
-  const avoid =
+    const avoid =
     defenderAS * 2 +
-    (defender.lck ?? 0) +
+    defLck +
     terrainAvoid;
 
-  // Hit rate.
   const hit = Math.min(
     100,
     Math.max(
       0,
       (weapon.hit ?? 0) +
-      (attacker.skl ?? 0) * 2 +
-      Math.floor((attacker.lck ?? 0) / 2) +
+      atkSkl * 2 +
+      Math.floor(atkLck / 2) +
       triangle.hit +
       getSRankBonus(attacker, weapon) -
       avoid
     )
   );
 
-    // Critical rate.
-    const crit = Math.min(
+  const crit = Math.min(
     100,
     Math.max(
       0,
       (weapon.crit ?? 0) +
-      Math.floor((attacker.skl ?? 0) / 2) +
+      Math.floor(atkSkl / 2) +
       getClassCritBonus(attacker) +
       getSRankBonus(attacker, weapon) -
-      (defender.lck ?? 0) +
+      defLck +
       (hasStatus(defender, "stone") ? STONE_CRIT_BONUS : 0)
     )
   );
