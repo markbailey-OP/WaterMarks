@@ -25,9 +25,14 @@ const CLASS_ITEMS = {
   "Knight Crest": ["Cavalier", "Knight"],
   "Orion's Bolt": ["Archer"],
   "Elysian Whip": ["PegasusKnight", "WyvernRider"],
-  "Guiding Ring": ["Mage", "Monk", "Priest", "Cleric", "Shaman", "Troubadour"],
+  "Guiding Ring": ["Mage", "Monk", "Priest", "Cleric", 
+          "Shaman", "Medium", "Troubadour"],
   "Ocean Seal": ["Thief", "Pirate"]
 };
+
+// True for the class crests and the Master Seal.
+export const isPromotionItem = item =>
+  item?.name === MASTER_SEAL || Object.hasOwn(CLASS_ITEMS, item?.name);
 
 // The item this unit would use to promote, or null. Class-specific items
 // come first so a Master Seal is only spent when nothing else fits.
