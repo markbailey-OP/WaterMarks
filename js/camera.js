@@ -11,16 +11,16 @@ export const VIEW_SIZE = VIEW_TILES * TILE_SIZE;
 
 // The cursor stays at least this many tiles from the screen edge,
 // unless the map itself ends there.
-export const SCROLL_MARGIN = 3;
+export const SCROLL_MARGIN = 5;
 
 export const ZOOM_LEVELS = [
-  { id: "0.25", label: "x0.25", scale: 0.25 },
   { id: "0.5", label: "x0.5", scale: 0.5 },
+  { id: "0.67", label: "x0.67", scale: 0.67 },
   { id: "0.75", label: "x0.75", scale: 0.75 },
+  { id: "0.9", label: "x0.9", scale: 0.9 },
   { id: "1", label: "x1", scale: 1 },
   { id: "1.25", label: "x1.25", scale: 1.25 },
-  { id: "1.5", label: "x1.5", scale: 1.5 },
-  { id: "2", label: "x2", scale: 2 }
+  { id: "1.5", label: "x1.5", scale: 1.5 }
 ];
 
 const STORAGE_KEY = "waterMarks.zoom";
