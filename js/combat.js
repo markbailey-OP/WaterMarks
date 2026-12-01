@@ -186,9 +186,10 @@ export const halfHp = unit => Math.floor((unit?.hp ?? 0) / 2);
 // WEAPON EFFECTIVENESS
 // --------------------------------------------------
 
-const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", "Ranger"]);
+const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", "Valkyrie","Ranger"]);
 const ARMORED_CLASSES = new Set(["Knight", "General", "GreatKnight"]);
-const FLYING_CLASSES = new Set(["PegasusKnight", "Falcoknight", "WyvernRider", "WyvernLord", "WyvernKnight"]);
+const FLYING_CLASSES = new Set(["PegasusKnight", "Falcoknight", "WyvernRider", "WyvernLord", "WyvernKnight", 
+   "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",]);
 const DRAGON_CLASSES = new Set(["Manakete", "WyvernRider", "WyvernLord", "WyvernKnight", "DracoZombie"]);
 const MONSTER_CLASSES = new Set([
   "Bonewalker", "Wight", "Bael", "ElderBael", "MautheDoog", "Gwyllgi",
