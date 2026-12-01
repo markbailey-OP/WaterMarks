@@ -65,7 +65,7 @@ import {
   syncPromotionPreview
 } from "./promotionPreview.js";
 import { getPromotionOptions } from "../promotion.js";
-import { isWeapon } from "../combat.js";
+import { isWeapon, getEquippedStatBonus } from "../combat.js";
 import { removeUnitFromMap } from "./combatAnimation.js";
 import { MAX_LEVEL } from "../exp.js";
 
@@ -868,6 +868,18 @@ function updateUnitView() {
 // STAT DISPLAY
 // ==========================================
 
+// "+5" in green after a stat: the equipped weapon's bonus, plus Pure Water
+// for Resistance.
+function boostMarkup(unit, key) {
+  const total =
+    getEquippedStatBonus(unit, key) +
+    (key === "res" ? (unit.tempRes ?? 0) : 0);
+
+  return total > 0
+    ? `<span class="level-new">+${escapeHtml(total)}</span>`
+    : "";
+}
+
 function renderUnitStats(unit = getInspectedUnit(), options = {}) {
   if (!unit) return;
 
@@ -919,34 +931,39 @@ function renderUnitStats(unit = getInspectedUnit(), options = {}) {
       <div>
         <strong>${mainStatName}:</strong>
         ${statMarkup(unit, mainStatKey, mainStatValue, options)}
+        ${boostMarkup(unit, mainStatKey)}
       </div>
 
       <div>
         <strong>Skill:</strong>
         ${statMarkup(unit, "skl", values.skl ?? unit.skl, options)}
+        ${boostMarkup(unit, "skl")}
       </div>
 
       <div>
         <strong>Speed:</strong>
         ${statMarkup(unit, "spd", values.spd ?? unit.spd, options)}
+        ${boostMarkup(unit, "spd")}
       </div>
 
       <div>
         <strong>Luck:</strong>
         ${statMarkup(unit, "lck", values.lck ?? unit.lck, options)}
+        ${boostMarkup(unit, "lck")}
       </div>
 
       <div>
         <strong>Defense:</strong>
         ${statMarkup(unit, "def", values.def ?? unit.def, options)}
+        ${boostMarkup(unit, "def")}
       </div>
 
       <div>
         <strong>Resistance:</strong>
         ${statMarkup(unit, "res", values.res ?? unit.res, options)}
-        ${unit.tempRes ? `<span class="level-new">+${escapeHtml(unit.tempRes)}</span>` : ""}
+        ${boostMarkup(unit, "res")}
       </div>
-
+      
       <div>
         <strong>Movement:</strong>
         ${statMarkup(unit, "move", values.move ?? unit.move, options)}
