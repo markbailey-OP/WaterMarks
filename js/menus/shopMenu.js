@@ -9,7 +9,12 @@ import {
   getRosterType
 } from "../gameState.js";
 import { pushInputContext, popInputContext } from "../input.js";
-import { MAX_INVENTORY } from "../inventory.js";
+import {
+  MAX_INVENTORY,
+  addItem,
+  equipNextAvailableWeapon
+} from "../inventory.js";
+import { isPromotionItem } from "../promotion.js";
 import {
   ARMORY_COST_MULTIPLIER,
   getArmoryCost,
@@ -57,7 +62,8 @@ const ITEM_CATEGORIES = [
   ["Dark", "Dark"],
   ["Staff", "Staves"],
   ["Consumable", "Consumables"],
-  ["Stat", "STATS"]
+  ["Promo", "Promo"],
+  ["Stat", "Stats"]
 ];
 
 // Classes that can never be bought.
@@ -132,7 +138,9 @@ function getItemCatalog() {
     itemCatalog.push({
       Cls,
       name: sample.name,
-      type: sample.statBoost ? "Stat" : sample.type,
+      type: sample.statBoost
+        ? "Stat" : isPromotionItem(sample) 
+        ? "Promo" : sample.type,
       rank: sample.rank,
       price: sample.worth
     });
@@ -470,7 +478,9 @@ function render(keepSelection = false) {
 	case "items": {
 	  const label = ITEM_CATEGORIES.find(([type]) => type === category)?.[1];
 	  const stat = category === "Stat";
-	  const factor = stat ? 1 : ARMORY_COST_MULTIPLIER;
+	  const promo = category === "Promo";
+	  const factor = stat || promo ? 1 : ARMORY_COST_MULTIPLIER;
+	  const carried = unit.inventory?.length ?? 0;
 	
 	  title = label ? label.toUpperCase() : "ITEMS";
 	
@@ -478,13 +488,22 @@ function render(keepSelection = false) {
 	    (stat
 	      ? `<p class="shop-sub">Boosts a class's future spawns. ` +
 	        `Each booster costs more. Base price shown.</p>`
-	      : `<p class="shop-sub">Adds to a unit's default kit at a fort. ` +
-	        `Cost: ${ARMORY_COST_MULTIPLIER}x worth.</p>`) +
+	      : promo
+	        ? `<p class="shop-sub">Goes straight into your inventory ` +
+	          `(${carried}/${MAX_INVENTORY}). One use.</p>`
+	        : `<p class="shop-sub">Adds to a unit's default kit at a fort. ` +
+	          `Cost: ${ARMORY_COST_MULTIPLIER}x worth.</p>`) +
 	    getCategoryItems(category).map((entry, index) =>
 	      button(
 	        "buy-item",
 	        `${entry.name}${entry.rank ? ` (${entry.rank})` : ""} - ${entry.price * factor}G`,
-	        { data: { index }, unavailable: !stat && gold < entry.price * factor }
+	        {
+	          data: { index },
+	          unavailable: !stat && (
+	            gold < entry.price * factor ||
+	            (promo && carried >= MAX_INVENTORY)
+	          )
+	        }
 	      )
 	    ).join("") +
 	    button("back", "BACK");
@@ -711,9 +730,13 @@ function handleAction(action, target) {
       render();
       break;
 
-    case "buy-item":
-	  startArmoryFort(getCategoryItems(category)[Number(target.dataset.index)]);
+    case "buy-item": {
+	  const entry = getCategoryItems(category)[Number(target.dataset.index)];
+	
+	  if (category === "Promo") purchasePromo(entry);
+	  else startArmoryFort(entry);
 	  break;
+	}
 	
 	case "armory-unit":
   pending.className = target.dataset.unit;
@@ -921,6 +944,32 @@ function armoryBuy(oldIndex) {
   setScreen("items");
   message = result;
   render();
+}
+
+// Promotion items skip the armory: base price, straight into the
+// buyer's inventory.
+function purchasePromo(entry) {
+  if (!entry || !shopUser) return;
+
+  const unit = shopUser;
+  const team = unit.team;
+
+  unit.inventory ??= [];
+
+  if (unit.inventory.length >= MAX_INVENTORY) {
+    message = `Inventory full (${MAX_INVENTORY}/${MAX_INVENTORY}).`;
+  } else if (getGold(team) < entry.price) {
+    message = "Not enough gold.";
+  } else {
+    setGold(team, getGold(team) - entry.price);
+    addItem(unit, new entry.Cls());
+    equipNextAvailableWeapon(unit);
+    transacted = true;
+
+    message = `Bought ${entry.name}.`;
+  }
+
+  render(true);
 }
 
 function statBuy() {
