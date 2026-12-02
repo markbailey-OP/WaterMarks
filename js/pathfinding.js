@@ -8,7 +8,7 @@ from "./terrain.js";
 
 // Extra movement cost the CPU pays to plan for destroying an obstacle,
 // since breaking it takes unit actions.
-export const BREAK_COST = 4;
+export const BREAK_COST = 2;
 
 const AFTER_WALL = new Floor();
 const AFTER_SNAG = new Plain();
