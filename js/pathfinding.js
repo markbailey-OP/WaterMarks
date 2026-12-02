@@ -381,7 +381,6 @@ export function getDistanceMap(unit, targetX, targetY, breakable = false) {
 
       if (!isInsideMap(nx, ny)) continue;
       if (getEnterCost(nx, ny, unit, breakable) === null) continue;
-      if (!canEnter(gameGrid[ny][nx], unit)) continue;
 
       const neighborKey = key(nx, ny);
 
