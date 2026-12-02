@@ -14,6 +14,11 @@ export const MAPS = [
     id: "castle",
     name: "Castle",
     load: () => import("./castle.js")
-  }
+  },
+  {
+    id: "riverCrossing",
+    name: "River Crossing",
+    load: () => import("./riverCrossing.js")
+  },
   // { id: "islands", name: "Islands", load: () => import("./islands.js") }
 ];
