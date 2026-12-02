@@ -10,11 +10,11 @@ export const WIN_RULES = {
 };
 
 export const MAP_LAYOUT = `
-O	T	T	.	.	.	#	F	F	$	H	F	F	#	D	M	M	P	P	O
-T	T	T	T	.	.	W	F	O	F	F	O	F	W	D	D	M	M	P	P
-T	.	.	.	.	T	#	F	O	O	O	O	F	#	D	D	D	M	M	P
-.	.	.	T	.	.	#	F	F	F	F	F	F	#	S	D	D	D	M	M
-.	.	.	.	T	.	#	#	#	F	F	#	#	#	S	D	D	D	D	M
+O	T	T	.	.	.	#	F	F	$	H	F	F	#	D	D	D	M	M	O
+T	T	T	T	.	.	W	F	O	F	F	O	F	W	D	D	D	D	M	M
+T	.	.	.	.	T	#	F	O	O	O	O	F	#	D	D	D	D	D	M
+.	.	.	T	.	.	#	F	F	F	F	F	F	#	S	D	D	D	D	D
+.	.	.	.	T	.	#	#	#	F	F	#	#	#	S	D	D	D	D	D
 .	T	.	.	T	.	F	F	F	F	F	F	F	F	S	S	D	D	D	D
 .	.	.	.	.	.	#	#	#	W	W	#	#	#	M	M	D	D	M	S
 .	.	.	T	.	.	.	L	L	~	~	L	L	M	M	M	D	M	S	S
@@ -25,11 +25,11 @@ S	S	S	D	S	S	S	L	.	G	G	.	L	.	T	.	.	T	T	.
 S	S	M	D	M	M	M	L	L	~	~	L	L	.	.	.	T	.	.	.
 S	M	D	D	M	M	#	#	#	W	W	#	#	#	.	.	.	.	.	.
 D	D	D	D	S	S	F	F	F	F	F	F	F	F	.	T	.	.	T	.
-M	D	D	D	D	S	#	#	#	F	F	#	#	#	.	T	.	.	.	.
-M	M	D	D	D	S	#	F	F	F	F	F	F	#	.	.	T	.	.	.
-P	M	M	D	D	D	#	F	O	O	O	O	F	#	T	.	.	.	T	T
-P	P	M	M	D	D	W	F	O	F	F	O	F	W	.	.	T	T	T	T
-O	P	P	M	M	D	#	F	F	$	H	F	F	#	.	.	.	T	T	O
+D	D	D	D	D	S	#	#	#	F	F	#	#	#	.	T	.	.	.	.
+D	D	D	D	D	S	#	F	F	F	F	F	F	#	.	.	T	.	.	.
+M	D	D	D	D	D	#	F	O	O	O	O	F	#	T	.	.	.	T	T
+M	M	D	D	D	D	W	F	O	F	F	O	F	W	.	.	T	T	T	T
+O	M	M	D	D	D	#	F	F	$	H	F	F	#	.	.	.	T	T	O
 `;
 
 // Starting owners (team 1 = Blue, team 2 = Red).
