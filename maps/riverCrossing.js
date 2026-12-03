@@ -16,19 +16,19 @@ H	.	O	.	~	.	.	.	.	.	.	.	.	.	~	.	.	O	.	.	~	.	O	.	H
 O	.	.	.	~	.	.	.	.	~	~	~	.	.	~	.	.	.	.	.	~	.	.	.	O
 .	.	.	.	~	.	.	.	~	~	.	~	~	~	~	~	~	~	.	.	~	.	.	.	.
 ~	B	~	~	~	~	~	~	~	.	.	.	.	.	~	.	.	~	~	~	~	~	~	B	~
-.	.	.	.	~	.	.	.	~	~	~	.	.	.	~	.	.	.	.	.	~	.	.	.	.
+.	.	.	.	~	.	G	.	~	~	~	.	.	.	~	.	.	.	G	.	~	.	.	.	.
 .	.	.	.	~	.	.	O	.	.	~	.	.	.	~	.	.	O	.	.	~	.	.	.	.
 O	.	.	~	~	.	.	.	.	.	~	~	.	.	~	.	.	.	.	~	~	~	.	.	.
-.	G	.	~	.	.	.	.	.	.	.	~	B	~	~	.	.	.	.	~	.	~	~	.	O
+.	G	.	~	.	.	.	G	.	.	.	~	B	~	~	.	.	G	.	~	.	~	~	.	O
 ~	~	~	~	~	~	~	~	~	~	~	~	.	.	~	.	~	~	~	~	.	.	~	G	.
 ~	.	.	~	.	.	.	.	.	~	.	P	M	P	~	~	~	.	.	.	.	~	~	.	.
 .	.	.	~	.	.	.	.	.	B	.	M	O	M	.	B	.	.	.	.	.	~	.	.	.
 .	.	~	~	.	.	.	.	~	~	~	P	M	P	.	~	.	.	.	.	.	~	.	.	~
 .	G	~	.	.	~	~	~	~	.	~	.	.	~	~	~	~	~	~	~	~	~	~	~	~
-O	.	~	~	.	~	.	.	.	.	~	~	B	~	.	.	.	.	.	.	.	~	.	G	.
+O	.	~	~	.	~	.	G	.	.	~	~	B	~	.	.	.	G	.	.	.	~	.	G	.
 .	.	.	~	~	~	.	.	.	.	~	.	.	~	~	.	.	.	.	.	~	~	.	.	O
 .	.	.	.	~	.	.	O	.	.	~	.	.	.	~	.	.	O	.	.	~	.	.	.	.
-.	.	.	.	~	.	.	.	.	.	~	.	.	.	~	~	~	.	.	.	~	.	.	.	.
+.	.	.	.	~	.	G	.	.	.	~	.	.	.	~	~	~	.	G	.	~	.	.	.	.
 ~	B	~	~	~	~	~	~	.	.	~	.	.	.	.	.	~	~	~	~	~	~	~	B	~
 .	.	.	.	~	.	.	~	~	~	~	~	~	~	.	~	~	.	.	.	~	.	.	.	.
 O	.	.	.	~	.	.	.	.	.	~	.	.	~	~	~	.	.	.	.	~	.	.	.	O
@@ -37,9 +37,17 @@ H	.	O	.	~	.	.	O	.	.	~	.	.	.	.	.	.	.	.	.	~	.	O	.	H
 .	$	.	.	~	~	.	.	.	.	~	~	.	.	.	.	.	.	.	~	~	.	.	$	.
 `;
 
-// Starting owners (team 1 = Blue, team 2 = Red).
-// Forts within walls belong to the team of the lord.
-// Corner and middle-of-map forts are neutral (unowned).
+export const BALLISTAS = [
+  { x: 3, y: 4, type: "Ballista" },   // or "Iron Ballista" / "Killer Ballista"
+  { x: 3, y: 20, type: "Ballista" },
+  { x: 21, y: 4, type: "Ballista" },
+  { x: 21, y: 20, type: "Ballista" }, 
+  { x: 10, y: 11, type: "Ballista" },
+  { x: 13, y: 10, type: "Ballista" }, 
+  { x: 14, y: 13, type: "Ballista" },
+  { x: 11, y: 14, type: "Ballista" },           
+];
+
 export const STRONGHOLD_OWNERS = [
   // Team 1 (Blue) 
   { x: 0, y: 1, team: 1 },  
