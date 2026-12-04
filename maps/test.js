@@ -61,6 +61,36 @@ export const STRONGHOLD_OWNERS = [
   { x: 19, y: 19, team: 3 },
 ];
 
+export const FORT_LISTS = [
+// Blue forts
+  { x: 8, y: 1, units: ["Cleric", "Archer"],
+    slots: ["Cleric", "Archer"], maxSlots: 3 },
+  { x: 11, y: 1, units: ["Cleric", "Archer"], 
+	slots: ["Archer", "Cleric"], maxSlots: 3 },
+  { x: 8, y: 2, units: ["Pupil", "Recruit", "Trainee", "Journeyman"],
+	slots: ["Pupil", "Trainee", "Recruit"], maxSlots: 3 },
+  { x: 9, y: 2, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Trainee", "Journeyman", "Recruit"], maxSlots: 3 },
+  { x: 10, y: 2, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Journeyman", "Trainee", "Recruit"], maxSlots: 3 },
+  { x: 11, y: 2, units: ["Pupil", "Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Journeyman", "Pupil"], maxSlots: 3 },
+    
+// Purple Forts
+  { x: 8, y: 18, units: ["Initiate", "Revenant"],
+    slots: ["Initiate", "Revenant"], maxSlots: 3 },
+  { x: 11, y: 18, units: ["Initiate", "Revenant"], 
+	slots: ["Initiate", "Revenant"], maxSlots: 3 },
+  { x: 8, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Revenant", "Bonewalker"], maxSlots: 3 },
+  { x: 9, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Bonewalker", "Revenant"], maxSlots: 3 },
+  { x: 10, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Bonewalker", "Revenant"], maxSlots: 3 },
+  { x: 11, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Revenant", "Bonewalker"], maxSlots: 3 },
+];
+
 // Starting units:
 // - Lords start on their throne tiles.
 // - Each player's forts have:
