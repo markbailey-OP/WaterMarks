@@ -14,11 +14,13 @@ import {
   canManageFort,
   getAvailableUnits,
   queueReinforcement,
-  getFortPop,
   getUnitWeight,
   getQueue,
   dequeueLast,
   clearQueue,
+  getSlots,
+  isSlotFilled,
+  setSlot,
   MAX_QUEUE
 } from "../strongholds.js";
 import { isCpuSide } from "../cpu.js";
@@ -43,6 +45,7 @@ let selectedOptionIndex = 0;
 let currentScreen = "root";
 let contextUnit = null;
 let contextFort = null;
+let fortSlot = 0;
 
 // ==========================================
 // CREATE MENU
@@ -205,23 +208,16 @@ function showThemeMenu() {
   updateHighlight();
 }
 
-function showFortMenu(keepIndex = false) {
+function showCaveMenu(keepIndex = false) {
   currentScreen = "fort";
 
   const previousIndex = selectedOptionIndex;
   const queue = contextFort ? getQueue(contextFort) : [];
   const full = queue.length >= MAX_QUEUE;
   const units = getAvailableUnits(side, contextFort);
-  const pop = getFortPop(contextFort);
-  const cap = contextFort?.name === "Cave" ? "∞" : (contextFort?.popCap ?? 10);
 
   contextMenuElement.innerHTML = `
-    <h3>${contextFort?.name === "Cave" ? "CAVE" : "FORT " 
-          + escapeHtml(contextFort?.index ?? "")}</h3>
-
-    <p style="margin:2px 0; font-size:11px;">
-      Pop: ${escapeHtml(pop)}/${escapeHtml(cap)}
-    </p>
+<h3>CAVE</h3>
 
     <p style="margin:2px 0 6px; font-size:11px;">
       Queue (${queue.length}/${MAX_QUEUE}):
@@ -248,6 +244,78 @@ function showFortMenu(keepIndex = false) {
   `;
 
   selectedOptionIndex = keepIndex ? previousIndex : 0;
+  updateHighlight();
+}
+
+const fortPosition = () => ({ x: gameCursor.x, y: gameCursor.y });
+
+function showFortMenu(keepIndex = false) {
+  if (contextFort?.name === "Cave") {
+    showCaveMenu(keepIndex);
+    return;
+  }
+
+  currentScreen = "fort";
+
+  const previousIndex = selectedOptionIndex;
+  const slots = getSlots(contextFort);
+
+  contextMenuElement.innerHTML = `
+    <h3>FORT ${escapeHtml(contextFort?.index ?? "")}</h3>
+
+    <p style="margin:2px 0 6px; font-size:11px;">
+      The first open slot spawns each phase.
+    </p>
+
+    ${slots.map((name, index) => {
+      const state = name
+        ? (isSlotFilled(contextFort, fortPosition(), index) ? "alive" : "open")
+        : "";
+
+      return `
+      <button type="button" data-action="fort-slot" data-slot="${index}">
+        ${index + 1}: ${escapeHtml(name ?? "EMPTY")}
+        ${state ? `(${state})` : ""}
+      </button>`;
+    }).join("")}
+  `;
+
+  selectedOptionIndex = keepIndex ? previousIndex : 0;
+  updateHighlight();
+}
+
+function showFortSlotMenu(slot) {
+  currentScreen = "fort-slot";
+  fortSlot = slot;
+
+  const slots = getSlots(contextFort);
+  const taken = new Set(slots.filter((name, i) => i !== slot && name));
+  const units = getAvailableUnits(side, contextFort)
+    .filter(name => !taken.has(name));
+
+  contextMenuElement.innerHTML = `
+    <h3>SLOT ${slot + 1}</h3>
+
+    ${units.map(name => {
+      const prior = contextFort?.promotions?.[name]?.fromLevel;
+      const level = contextFort?.unitLevels?.[name] ?? 1;
+      const label = prior !== undefined ? `(${prior}) ${level}` : level;
+
+      return `
+      <button type="button" data-action="fort-set"
+              data-unit="${escapeHtml(name)}">
+        ${escapeHtml(name)} Lv ${escapeHtml(label)}
+      </button>`;
+    }).join("")}
+
+    <button type="button" data-action="fort-set" data-unit="">EMPTY</button>
+    <button type="button" data-action="fort">BACK</button>
+  `;
+
+  selectedOptionIndex = Math.max(
+    0,
+    units.indexOf(slots[slot]) // current choice highlighted first
+  );
   updateHighlight();
 }
 
@@ -328,6 +396,16 @@ function handleAction(action, button = null) {
 
     case "fort-clear":
       if (contextFort) clearQueue(contextFort);
+      showFortMenu(true);
+      break;
+      
+    case "fort-slot":
+      showFortSlotMenu(Number(button?.dataset.slot));
+      break;
+
+    case "fort-set":
+      if (contextFort) setSlot(contextFort, fortSlot, button?.dataset.unit || null);
+      selectedOptionIndex = fortSlot;
       showFortMenu(true);
       break;
 
@@ -427,6 +505,9 @@ function setTheme(theme) {
 // ==========================================
 
 function handleBack() {
+	if (currentScreen === "fort-slot") {
+    showFortMenu();
+  } else
     if (currentScreen === "fort") {
     showRootMenu();
   } else if (currentScreen === "themes") {

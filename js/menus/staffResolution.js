@@ -10,7 +10,7 @@ import {
 } from "./combatAnimation.js";
 import { animateExpAward } from "./levelUpMenu.js";
 import { getHealAmount } from "./targeting.js";
-import { recordUnitLevel, recordWeaponExp } from "../strongholds.js";
+import { recordUnitProgress } from "../strongholds.js";
 import { rollPromotionShop } from "../cpu.js";
 import { setAlert } from "../gameArea.js";
 import { animMs } from "../settings.js";
@@ -23,14 +23,11 @@ async function finishStaffUse(user, staff) {
   const broke = consumeWeaponUse(user, staff);
   awardWeaponExp(user, staff, { weaponBroke: broke });
 
-    const result = awardClassExp(user, getStaffExp(user, staff));
+  const result = awardClassExp(user, getStaffExp(user, staff));
 
-  recordUnitLevel(user);
+  recordUnitProgress(user);
 
-  if (result.levelsGained > 0) {
-    recordWeaponExp(user);
-    rollPromotionShop(user);
-  }
+  if (result.levelsGained > 0) rollPromotionShop(user);
 
   await animateExpAward(user, result, startingExp);
 }

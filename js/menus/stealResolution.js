@@ -1,7 +1,7 @@
 import { stealItem } from "../abilities.js";
 import { awardClassExp, isPromoted, scaledLevel } from "../exp.js";
 import { animateExpAward } from "./levelUpMenu.js";
-import { recordUnitLevel, recordWeaponExp } from "../strongholds.js";
+import { recordUnitProgress } from "../strongholds.js";
 import { rollPromotionShop } from "../cpu.js";
 
 // 10 + (target level - thief level), +10 to the target's level if it is
@@ -23,12 +23,8 @@ export async function resolveSteal(thief, victim, index) {
     const startingExp = thief.exp ?? 0;
     const result = awardClassExp(thief, getStealExp(thief, victim));
 
-    recordUnitLevel(thief);
-
-    if (result.levelsGained > 0) {
-      recordWeaponExp(thief);
-      rollPromotionShop(thief);
-    }
+    recordUnitProgress(thief); 
+    if (result.levelsGained > 0) rollPromotionShop(thief);
 
     await animateExpAward(thief, result, startingExp);
   } catch (error) {

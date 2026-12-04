@@ -24,10 +24,6 @@ import {
 } from "../inventory.js";
 import { sleep } from "../utils.js";
 import { 
-  recordUnitLevel, 
-  recordWeaponExp } 
-from "../strongholds.js";
-import { 
   setBattleAnimation, 
   setMapDirty, 
   setAlert } from "../gameArea.js";
@@ -69,6 +65,7 @@ import { animMs } from "../settings.js";
 import { rollPromotionShop } from "../cpu.js";
 import { animateExpAward } from "./levelUpMenu.js";
 import { destroyTerrain } from "../terrainDestruction.js";
+import { recordUnitProgress } from "../strongholds.js";
 
 
 // Weapons live in inventory, except a crewed ballista, which is on the tile.
@@ -451,10 +448,8 @@ if (defenderDefeated && defender?.team) {
   addGold(defender.team, (expResults.defenderExp ?? 0) * 10);
 }
 
-  recordUnitLevel(attacker);
-  recordUnitLevel(defender);
-  if (attackerLevelResult.levelsGained > 0) recordWeaponExp(attacker);
-  if (defenderLevelResult.levelsGained > 0) recordWeaponExp(defender);
+  recordUnitProgress(attacker);
+  recordUnitProgress(defender);
   if (attackerLevelResult.levelsGained > 0) rollPromotionShop(attacker);
   if (defenderLevelResult.levelsGained > 0) rollPromotionShop(defender);
 
