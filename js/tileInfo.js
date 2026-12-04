@@ -1,6 +1,7 @@
 import { gameGrid } from "./gameState.js";
 import { escapeHtml } from "./utils.js";
 import { TEAM_NAMES } from "./gameState.js";
+import { getNextSpawn } from "./strongholds.js";
 
 let lastKey = null;
 
@@ -33,6 +34,9 @@ export function updateTileInfo(cursor) {
   const isFort = tile.name === "Fort" || tile.name === "Cave";
   const isStronghold = isFort || tile.name === "Throne";
   const queue = isFort ? (tile.queue ?? []) : [];
+  const next = tile.name === "Fort"
+    ? getNextSpawn(tile, { x: cursor.x, y: cursor.y })
+    : (queue[0] ?? null);
 
   const key = [
     tile.name,
@@ -41,7 +45,7 @@ export function updateTileInfo(cursor) {
     tile.avd ?? 0,
     tile.def ?? 0,
     tile.owner ?? "",
-    queue.join(",")
+    queue.join(","), (tile.slots ?? []).join(","), next ?? ""
   ].join("|");
 
   if (key === lastKey) return;
@@ -58,7 +62,7 @@ export function updateTileInfo(cursor) {
       ${row("Avd", tile.avd ?? 0)}
       ${row("Def", tile.def ?? 0)}
       ${isStronghold ? row("Owner", ownerName) : ""}
-      ${isFort ? row("Next", queue[0] ?? "None") : ""}
+      ${isFort ? row("Next", next ?? "None") : ""}
     </div>
   `;
 }

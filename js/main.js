@@ -14,7 +14,8 @@ import {
   loadMap, 
   STARTING_UNITS, 
   TILE_SIZE,
-  MAP_RULES
+  MAP_RULES,
+  FORT_LISTS
 } from "./map.js";
 import { 
   myGameArea, 
@@ -30,7 +31,10 @@ import {
   createSpawn,
   recordPromotion,
   recordUnitLevel,
-  isSpawner
+  isSpawner,
+  assignSlot,
+  getAvailableUnits,
+  getMaxSlots
 } from "./strongholds.js";
 import { 
   isCpuSide, 
@@ -167,10 +171,11 @@ function placeStartingUnits() {
       newUnit = new UnitClass(team);
       if (level !== undefined) raiseToLevel(newUnit, level);
     }
+    
 
     // Ranks before items, so the right weapon gets equipped.
     if (ranks) setStartingRanks(newUnit, ranks);
-        if (items) setStartingItems(newUnit, items);
+    if (items) setStartingItems(newUnit, items);
     else giveLuckyWeapon(newUnit);
 
     if (ai) newUnit.ai = ai;
@@ -184,19 +189,46 @@ function placeStartingUnits() {
     // Place the unit on the map.
     gameGrid[y][x].unit = newUnit;
     assignHome(newUnit, x, y);
-
-	// A starting fort or cave only reinforces its starting unit type.
-	const startTile = gameGrid[y][x];
-	
-	if (isSpawner(startTile)) {
-	  startTile.availableUnits = [newUnit.className];
-	}
+    assignSlot(newUnit);
 
     // Record the promotion and level at the home fort.
     if (promotedFrom) {
       recordPromotion(newUnit, promotedFrom, fromLevel);
       recordUnitLevel(newUnit);
     }
+  }
+}
+
+// Map-defined fort and cave lists (FORT_LISTS in the map file).
+function applyFortLists() {
+  for (const entry of FORT_LISTS) {
+    const tile = gameGrid[entry.y]?.[entry.x];
+
+    if (!isSpawner(tile)) {
+      console.error(`FORT_LISTS: no fort or cave at (${entry.x}, ${entry.y})`);
+      continue;
+    }
+
+    if (Array.isArray(entry.units)) {
+      tile.availableUnits = [
+        ...new Set(entry.units.filter(name => typeof Units[name] === "function"))
+      ];
+    }
+
+    if (tile.name !== "Fort") continue;   // caves have no slots
+
+    if (Number.isInteger(entry.maxSlots) && entry.maxSlots >= 1) {
+      tile.maxSlots = entry.maxSlots;
+    }
+
+    const roster = getAvailableUnits(tile.owner, tile);
+    const wanted = entry.slots ?? [];
+
+    tile.slots = Array.from({ length: getMaxSlots(tile) }, (_, i) =>
+      roster.includes(wanted[i]) && !wanted.slice(0, i).includes(wanted[i])
+        ? wanted[i]
+        : null
+    );
   }
 }
 
@@ -244,6 +276,7 @@ async function startNewGame(mapId, humanTeams = [1]) {
 
   buildMap();
   assignFortIndexes();
+  applyFortLists();
   placeStartingUnits();
 
   setTurnState(1, getFirstTeam());   // first team that has anything on the map

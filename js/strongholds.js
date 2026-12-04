@@ -1,6 +1,5 @@
 import { 
   gameGrid, 
-  TEAM_NAMES, 
   TEAM_COUNT, 
   getRosterType,
   addGold
@@ -10,6 +9,8 @@ import {
   raiseToLevel,
   getClassTier,
   applyWeaponExpRecord,
+  MAX_LEVEL,
+  TRAINEE_MAX_LEVEL,
   TIER_LEVEL_BONUS
 } from "./exp.js";
 import {
@@ -169,6 +170,132 @@ export function addPurchasedClassToFort(fort, className) {
 }
 
 // ==========================================
+// FORT SLOTS
+// ==========================================
+
+export const MAX_SLOTS = 3;
+
+export const getMaxSlots = tile => tile?.maxSlots ?? MAX_SLOTS;
+
+// tile.slots[i] = a class name or null, padded to the fort's size.
+export function getSlots(tile) {
+  const size = getMaxSlots(tile);
+
+  if (!Array.isArray(tile.slots)) tile.slots = [];
+  while (tile.slots.length < size) tile.slots.push(null);
+  tile.slots.length = size;
+
+  return tile.slots;
+}
+
+// A slot is filled while a living unit of the owner holds it.
+export function isSlotFilled(tile, position, index) {
+  let found = false;
+
+  forEachTile(t => {
+    const unit = t.unit;
+
+    if (
+      unit &&
+      unit.team === tile.owner &&
+      unit.slot === index &&
+      unit.home?.x === position.x &&
+      unit.home?.y === position.y
+    ) {
+      found = true;
+    }
+  });
+
+  return found;
+}
+
+// The class the fort will spawn next, or null.
+export function getNextSpawn(tile, position) {
+  if (tile?.name !== "Fort") return null;
+
+  const slots = getSlots(tile);
+  const index = slots.findIndex(
+    (name, i) => name && !isSlotFilled(tile, position, i)
+  );
+
+  return index === -1 ? null : slots[index];
+}
+
+// className null empties the slot. A class may sit in only one slot.
+export function setSlot(tile, index, className) {
+  if (tile?.name !== "Fort" || tile.owner == null) return false;
+
+  const slots = getSlots(tile);
+
+  if (!Number.isInteger(index) || index < 0 || index >= slots.length) return false;
+
+  if (className === null) {
+    slots[index] = null;
+    return true;
+  }
+
+  if (!getAvailableUnits(tile.owner, tile).includes(className)) return false;
+  if (slots.some((name, i) => i !== index && name === className)) return false;
+
+  slots[index] = className;
+
+  return true;
+}
+
+// Gives a unit that stands on its own fort a slot of its class: the slot
+// already set to that class, else the first empty one. A unit whose class
+// is not in the fort's list gets no slot (slot = null).
+export function assignSlot(unit) {
+  unit.slot = null;
+
+  const home = unit.home;
+  const tile = home && gameGrid[home.y]?.[home.x];
+
+  if (!tile || tile.name !== "Fort" || tile.owner !== unit.team) return null;
+  if (unit.className === "Phantom") return null;
+  if (!getAvailableUnits(unit.team, tile).includes(unit.className)) return null;
+
+  const slots = getSlots(tile);
+  let index = slots.indexOf(unit.className);
+
+  if (index !== -1) {
+    if (isSlotFilled(tile, home, index)) return null;
+  } else {
+    index = slots.indexOf(null);
+
+    while (index !== -1 && isSlotFilled(tile, home, index)) {
+      index = slots.indexOf(null, index + 1);
+    }
+
+    if (index === -1) return null;
+
+    slots[index] = unit.className;
+  }
+
+  unit.slot = index;
+
+  return index;
+}
+
+// For saves made before slots existed.
+export function claimMissingSlots() {
+  forEachTile(tile => {
+    if (tile.unit && tile.unit.slot === undefined) assignSlot(tile.unit);
+  });
+}
+
+// A captured fort starts over: its old units no longer hold its slots.
+function releaseSlots(position) {
+  forEachTile(tile => {
+    const unit = tile.unit;
+
+    if (unit?.home?.x === position.x && unit?.home?.y === position.y) {
+      unit.slot = null;
+    }
+  });
+}
+
+// ==========================================
 // TILE HELPERS
 // ==========================================
 
@@ -216,8 +343,9 @@ function teamHasLord(team) {
 
 // Trainees 1, other units 2, promoted units 3.
 // Non-trainee magic users get +0.25.
+// used only for shop prices and cpu decision making
 function computeWeight(unit) {
-  // Summoned phantoms never count toward a fort's population.
+
   if (unit.className === "Phantom") return 0;
 
     if (getClassTier(unit.className) === 0) {
@@ -255,25 +383,6 @@ export function getUnitWeight(unitOrName) {
   weightCache.set(name, weight);
 
   return weight;
-}
-
-// Total weight of the owner's living units assigned to this fort.
-export function getFortPop(tile, position = getTilePosition(tile)) {
-  if (!tile || !position || tile.owner == null) return 0;
-
-  let pop = 0;
-
-  forEachTile(t => {
-    const unit = t.unit;
-
-    if (!unit || unit.team !== tile.owner || !unit.home) return;
-
-    if (unit.home.x === position.x && unit.home.y === position.y) {
-      pop += getUnitWeight(unit);
-    }
-  });
-
-  return pop;
 }
 
 // ==========================================
@@ -400,6 +509,7 @@ export function captureTile(unit) {
     tile.timer = 0;
     tile.absent = false;
     tile.unitLevels = {};
+    tile.unitExps = {};
     tile.armory = {};
     tile.statBoosts = {};
   }
@@ -407,6 +517,9 @@ export function captureTile(unit) {
   if (tile.name === "Fort") {
     tile.index = null;
     tile.unitLevels = {};
+    tile.unitExps = {};
+    tile.slots = [];
+    releaseSlots(position);
     // Captured forts use the new owner's default roster.
     // Monster teams get BASE_MONSTERS; human teams get trainees.
     // (Starting forts that only reinforce one class keep that list until captured.)
@@ -471,7 +584,7 @@ export function getQueue(tile) {
 
 // Adds to the back of the queue. False if full or the unit isn't offered.
 export function queueReinforcement(tile, className) {
-  if (!isSpawner(tile) || tile.owner == null) return false;
+  if (tile?.name !== "Cave" || tile.owner == null) return false;
   if (!getAvailableUnits(tile.owner, tile).includes(className)) return false;
 
   const queue = getQueue(tile);
@@ -520,31 +633,53 @@ function pickWeighted(entries) {
 
 // CPU: queue a unit at each owned fort or cave, chosen at random. A unit's
 // chance rises the further its level sits below the best option's.
+function pickClass(team, tile, options) {
+  const levelOf = name =>
+    (tile.unitLevels?.[name] ?? 1) + TIER_LEVEL_BONUS[getClassTier(name)];
+
+  const levels = options.map(name => ({ name, level: levelOf(name) }));
+  const best = Math.max(...levels.map(entry => entry.level));
+
+  return pickWeighted(
+    levels.map(({ name, level }) => ({
+      name,
+      weight:
+        (1 + (best - level) * VARIETY_BIAS) *
+        getCounterMultiplier(team, name)
+    }))
+  );
+}
+
+// Every slot with no living unit re-rolls its class, never repeating a
+// class held by another slot of the same fort.
+function fillCpuSlots(tile, position) {
+  const options = getAvailableUnits(tile.owner, tile);
+  const slots = getSlots(tile);
+
+  slots.forEach((_, index) => {
+    if (isSlotFilled(tile, position, index)) return;
+
+    const taken = new Set(slots.filter((name, i) => i !== index && name));
+    const choices = options.filter(name => !taken.has(name));
+
+    slots[index] = choices.length > 0
+      ? pickClass(tile.owner, tile, choices)
+      : null;
+  });
+}
+
 export function setCpuQueues(team) {
-  forEachTile(tile => {
+  forEachTile((tile, x, y) => {
     if (!isSpawner(tile) || tile.owner !== team) return;
+
+    if (tile.name === "Fort") {
+      fillCpuSlots(tile, { x, y });
+      return;
+    }
 
     const options = getAvailableUnits(team, tile);
 
-    if (options.length === 0) return;
-
-    const levelOf = name =>
-      (tile.unitLevels?.[name] ?? 1) +
-      TIER_LEVEL_BONUS[getClassTier(name)];
-
-    const levels = options.map(name => ({ name, level: levelOf(name) }));
-    const best = Math.max(...levels.map(entry => entry.level));
-
-    tile.queue = [
-      pickWeighted(
-        levels.map(({ name, level }) => ({
-          name,
-          weight:
-            (1 + (best - level) * VARIETY_BIAS) *
-            getCounterMultiplier(team, name)
-        }))
-      )
-    ];
+    if (options.length > 0) tile.queue = [pickClass(team, tile, options)];
   });
 }
 
@@ -552,8 +687,29 @@ export function setCpuQueues(team) {
 // STRONGHOLD RECORDS
 // ==========================================
 
-// Raises the home fort or throne's recorded level for this unit's class
-// when the unit has out-leveled it.
+// Raises the recorded level, or the recorded exp at the same level.
+function recordInto(tile, unit) {
+  tile.unitLevels ??= {};
+  tile.unitExps ??= {};
+
+  const level = tile.unitLevels[unit.className] ?? 1;
+  const exp = tile.unitExps[unit.className] ?? 0;
+  const unitExp = unit.exp ?? 0;
+
+  if (unit.lvl > level) {
+    tile.unitLevels[unit.className] = unit.lvl;
+    tile.unitExps[unit.className] = unitExp;
+    return true;
+  }
+
+  if (unit.lvl === level && unitExp > exp) {
+    tile.unitExps[unit.className] = unitExp;
+    return true;
+  }
+
+  return false;
+}
+
 export function recordUnitLevel(unit) {
   if (!unit?.home) return false;
 
@@ -561,35 +717,20 @@ export function recordUnitLevel(unit) {
 
   if (!tile || tile.owner !== unit.team) return false;
 
-  if (tile.name === "Throne" && isLord(unit)) {
-    tile.unitLevels ??= {};
-
-    const recorded = tile.unitLevels[unit.className] ?? 1;
-
-    if (unit.lvl > recorded) {
-      tile.unitLevels[unit.className] = unit.lvl;
-      return true;
-    }
-
-    return false;
-  }
+  if (tile.name === "Throne") return isLord(unit) ? recordInto(tile, unit) : false;
 
   if (!isSpawner(tile)) return false;
+  if (!getAvailableUnits(unit.team, tile).includes(unit.className)) return false;
 
-  if (!getAvailableUnits(unit.team, tile).includes(unit.className)) {
-    return false;
-  }
+  return recordInto(tile, unit);
+}
 
-  tile.unitLevels ??= {};
+// Call after any exp is gained: records level, exp and weapon exp together.
+export function recordUnitProgress(unit) {
+  const level = recordUnitLevel(unit);
+  const weapons = recordWeaponExp(unit);
 
-  const recorded = tile.unitLevels[unit.className] ?? 1;
-
-  if (unit.lvl > recorded) {
-    tile.unitLevels[unit.className] = unit.lvl;
-    return true;
-  }
-
-  return false;
+  return level || weapons;
 }
 
 // Called when a unit levels up. Keeps the highest weapon EXP seen for
@@ -658,6 +799,7 @@ export function recordPromotion(unit, fromClass, fromLevel) {
   // class start from the class's own defaults).
   tile.unitLevels ??= {};
   tile.unitLevels[fromClass] = 1;
+  if (tile.unitExps) delete tile.unitExps[fromClass];
 
   if (tile.weaponExpRecords) delete tile.weaponExpRecords[fromClass];
 
@@ -696,69 +838,6 @@ function rankLevel(unit) {
   return (unit.priorLevel ?? 0) + (unit.lvl ?? 1);
 }
 
-// Promoting makes units heavier, which can push the home fort over its
-// population cap. Removes units from the map until it fits. The promoting
-// unit is never removed. Units of the promoted class go first, lowest level
-// first; units of other classes only if that still isn't enough.
-// Caves have no cap, so they are skipped.
-export function enforcePopCap(keeper) {
-  const home = keeper?.home;
-  const tile = home && gameGrid[home.y]?.[home.x];
-
-  if (!tile || tile.name !== "Fort" || tile.owner !== keeper.team) return [];
-
-  const position = { x: home.x, y: home.y };
-  const cap = tile.popCap ?? 8;
-  let pop = getFortPop(tile, position);
-
-  if (pop <= cap) return [];
-
-  const residents = [];
-
-  forEachTile((t, x, y) => {
-    const unit = t.unit;
-
-    if (!unit || unit === keeper) return;
-    if (unit.team !== tile.owner || isLord(unit)) return;
-    if (unit.home?.x !== position.x || unit.home?.y !== position.y) return;
-
-    const weight = getUnitWeight(unit);
-
-    if (weight <= 0) return;   // phantoms don't count toward the cap
-
-    residents.push({
-      unit, x, y, weight,
-      sameClass: unit.className === keeper.className
-    });
-  });
-
-  residents.sort((a, b) =>
-    Number(b.sameClass) - Number(a.sameClass) ||
-    rankLevel(a.unit) - rankLevel(b.unit) ||
-    a.y - b.y ||
-    a.x - b.x
-  );
-
-  const removed = [];
-
-  for (const entry of residents) {
-    if (pop <= cap) break;
-
-    gameGrid[entry.y][entry.x].unit = undefined;
-    pop -= entry.weight;
-    removed.push(entry.unit);
-  }
-
-  if (removed.length > 0) {
-    showToast(
-      `${TEAM_NAMES[tile.owner]} Fort ${tile.index ?? "?"} over capacity: ` +
-      `removed ${removed.map(unit => unit.name).join(", ")}.`
-    );
-  }
-
-  return removed;
-}
-
 // Checks eligibility, promotes, and records it at the home fort.
 export function promoteUnit(unit, className) {
   if (!getPromotionOptions(unit).includes(className)) return false;
@@ -786,7 +865,6 @@ export function promoteUnit(unit, className) {
   }
 
   recordPromotion(unit, fromClass, fromLevel);
-  enforcePopCap(unit);
 
   return true;
 }
@@ -895,6 +973,17 @@ export function createSpawn(
   );
 }
 
+// A spawn at the recorded level also starts with the recorded exp.
+function applyRecordedExp(unit, tile) {
+  const exp = tile.unitExps?.[unit.className] ?? 0;
+  const level = tile.unitLevels?.[unit.className] ?? 1;
+  const cap = getClassTier(unit.className) === 0 ? TRAINEE_MAX_LEVEL : MAX_LEVEL;
+
+  if (exp > 0 && unit.lvl === level && unit.lvl < cap) {
+    unit.exp = Math.min(99, exp);
+  }
+}
+
 function spawnUnit(className, team, x, y, level = 1, record = null) {
   const tile = gameGrid[y]?.[x];
 
@@ -906,7 +995,8 @@ function spawnUnit(className, team, x, y, level = 1, record = null) {
   );
 
   if (!unit) return null;
-
+  
+  applyRecordedExp(unit, tile);
   applyArmory(unit, tile);
   giveLuckyWeapon(unit);
   rollPromotionShop(unit);
@@ -944,30 +1034,41 @@ export function spawnReinforcements(team) {
     if (tile.owner !== team) return;
 
     if (isSpawner(tile)) {
+      if (tile.unit !== undefined) return;
+
+      // Forts: the first slot with no living unit spawns its class.
+      if (tile.name === "Fort") {
+        const slots = getSlots(tile);
+        const index = slots.findIndex(
+          (name, i) => name && !isSlotFilled(tile, { x, y }, i)
+        );
+
+        if (index === -1) return;
+
+        const name = slots[index];
+        const spawned = spawnUnit(
+          name, team, x, y,
+          tile.unitLevels?.[name] ?? 1,
+          tile.promotions?.[name]
+        );
+
+        if (spawned) spawned.slot = index;
+
+        return;
+      }
+
+      // Caves: the queue, no limit.
       const queue = tile.queue ?? [];
       const next = queue[0];
 
-      if (!next || tile.unit !== undefined) return;
-
-      // Forts keep producing until the population cap is reached.
-      // Caves have no cap and spawn endlessly.
-      if (tile.name === "Fort") {
-        const pop = getFortPop(tile, { x, y });
-        const weight = getUnitWeight(next);
-
-        if (pop + weight > (tile.popCap ?? 8)) return;
-      }
+      if (!next) return;
 
       const spawned = spawnUnit(
-        next,
-        team,
-        x,
-        y,
+        next, team, x, y,
         tile.unitLevels?.[next] ?? 1,
         tile.promotions?.[next]
       );
 
-      // The unit just built goes to the back of the queue.
       if (spawned) queue.push(queue.shift());
 
       return;

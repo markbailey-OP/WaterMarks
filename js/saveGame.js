@@ -17,7 +17,8 @@ import {
   getUnlockedUnits,
   setUnlockedUnits,
   getPromotionSources,
-  setPromotionSources
+  setPromotionSources,
+  claimMissingSlots
 } from "./strongholds.js";
 import { 
   isCpuSide,
@@ -255,6 +256,8 @@ export function restoreGame(data) {
     }
   }
 }
+
+  claimMissingSlots(); 
 
   for (let team = 1; team <= TEAM_COUNT; team++) {
     const gold = Number(data.gold?.[team]);
