@@ -650,6 +650,28 @@ function pickClass(team, tile, options) {
   );
 }
 
+// A class whose every promotion is already on this stronghold's roster has
+// nothing left to unlock, so the CPU stops spawning it (a Bonewalker is
+// skipped once Wight, Gargoyle and Tarvos are all offered).
+function isFullyPromoted(tile, className) {
+  const targets = Object.keys(
+    Units.CLASS_DATA[className]?.promotionGains ?? {}
+  );
+
+  if (targets.length === 0) return false;
+
+  const offered = getAvailableUnits(tile.owner, tile);
+
+  return targets.every(name => offered.includes(name));
+}
+
+// Drops fully-promoted classes, unless that would leave nothing to pick.
+function cpuSpawnOptions(tile, options) {
+  const useful = options.filter(name => !isFullyPromoted(tile, name));
+
+  return useful.length > 0 ? useful : options;
+}
+
 // Every slot with no living unit re-rolls its class, never repeating a
 // class held by another slot of the same fort.
 function fillCpuSlots(tile, position) {
@@ -660,8 +682,11 @@ function fillCpuSlots(tile, position) {
     if (isSlotFilled(tile, position, index)) return;
 
     const taken = new Set(slots.filter((name, i) => i !== index && name));
-    const choices = options.filter(name => !taken.has(name));
-
+    const choices = cpuSpawnOptions(
+      tile,
+      options.filter(name => !taken.has(name))
+    );
+    
     slots[index] = choices.length > 0
       ? pickClass(tile.owner, tile, choices)
       : null;
@@ -677,7 +702,7 @@ export function setCpuQueues(team) {
       return;
     }
 
-    const options = getAvailableUnits(team, tile);
+    const options = cpuSpawnOptions(tile, getAvailableUnits(team, tile));
 
     if (options.length > 0) tile.queue = [pickClass(team, tile, options)];
   });
@@ -838,6 +863,21 @@ function rankLevel(unit) {
   return (unit.priorLevel ?? 0) + (unit.lvl ?? 1);
 }
 
+// After a promotion, the unit's slot offers the new class instead of the
+// old one, so when it dies its promoted form comes back. Does nothing if
+// the unit has no fort slot, the slot was changed by the player, or the new
+// class already sits in another slot (setSlot refuses duplicates).
+function advanceSlot(unit, fromClass, className) {
+  const home = unit.home;
+  const tile = home && gameGrid[home.y]?.[home.x];
+
+  if (tile?.name !== "Fort" || tile.owner !== unit.team) return false;
+  if (!Number.isInteger(unit.slot)) return false;
+  if (getSlots(tile)[unit.slot] !== fromClass) return false;
+
+  return setSlot(tile, unit.slot, className);
+}
+
 // Checks eligibility, promotes, and records it at the home fort.
 export function promoteUnit(unit, className) {
   if (!getPromotionOptions(unit).includes(className)) return false;
@@ -865,6 +905,7 @@ export function promoteUnit(unit, className) {
   }
 
   recordPromotion(unit, fromClass, fromLevel);
+  advanceSlot(unit, fromClass, className); 
 
   return true;
 }

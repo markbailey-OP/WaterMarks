@@ -1193,6 +1193,26 @@ function getShopPositions() {
 // PROMOTION SHOPPING
 // ==========================================
 
+// Prefer a promotion the home fort doesn't offer yet, so the CPU works
+// through every promoted form. Falls back to any option once all are
+// unlocked, or for units with no home fort.
+function pickPromotion(unit, options) {
+  const home = unit.home;
+  const tile = home && gameGrid[home.y]?.[home.x];
+
+  const offered = tile && tile.owner === unit.team
+    ? getAvailableUnits(unit.team, tile)
+    : null;
+
+  const missing = offered
+    ? options.filter(name => !offered.includes(name))
+    : [];
+
+  const pool = missing.length > 0 ? missing : options;
+
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 export function promotionShopChance(unit) {
   const lvl = unit?.lvl ?? 1;
 
@@ -1559,10 +1579,7 @@ async function takeUnitTurn(unit, ctx) {
     // Step off the fort first so a reinforcement can appear there.
     if (leave) position = await stepOff(unit, position, moves, danger);
 
-    promoteUnit(
-      unit,
-      promotions[Math.floor(Math.random() * promotions.length)]
-    );
+    promoteUnit(unit, pickPromotion(unit, promotions));
     // The next tier gets a fresh roll.
 	delete unit.promoRolled;
 	delete unit.monsterPromote;
