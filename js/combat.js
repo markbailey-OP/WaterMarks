@@ -26,6 +26,17 @@ const RANK_ORDER = {
   S: 5
 };
 
+// Name fallbacks for items restored from older saves.
+const NAME_EFFECTIVE = {
+  Swordslayer: ["Myrmidon", "Mercenary", "Swordmaster", "Hero"]
+};
+const NAME_CLASS_LOCK = {
+  Naglfar: ["Necromancer"]
+};
+
+export const getWeaponClassLock = weapon =>
+  weapon?.onlyClasses ?? NAME_CLASS_LOCK[weapon?.name] ?? null;
+
 // ==========================================
 // WEAPON STAT BONUSES (legendary weapons, only while wielded)
 // ==========================================
@@ -57,12 +68,20 @@ export const getEquippedStatBonus = (unit, stat) =>
 // WEAPON TRIANGLE
 // --------------------------------------------------
 
+// Reavers flip the triangle. If both weapons are reavers, it cancels out.
+const REAVER_NAMES = new Set(["Swordreaver", "Swordslayer", "Axereaver", "Lancereaver"]);
+
+export const isReaver = weapon =>
+  weapon?.reaver === true || REAVER_NAMES.has(weapon?.name);
+
 export function getWeaponTriangle(attackerWeapon, defenderWeapon) {
   const attackerType = attackerWeapon?.type;
   const defenderType = defenderWeapon?.type;
 
-  const advantage = WEAPON_TRIANGLE[attackerType]?.[defenderType] ?? 0;
+    let advantage = WEAPON_TRIANGLE[attackerType]?.[defenderType] ?? 0;
 
+  if (isReaver(attackerWeapon) !== isReaver(defenderWeapon)) advantage = -advantage;
+  
   if (advantage === 1) {
     return {
       damage: 1,
@@ -141,6 +160,14 @@ export function canUseWeapon(unit, weapon) {
       reason: "Weapon has no uses remaining."
     };
   }
+  
+  const lock = getWeaponClassLock(weapon);
+
+  if (lock) {
+    return lock.includes(unit.className)
+      ? { usable: true, reason: null }
+      : { usable: false, reason: `Only ${lock.join(", ")} can use this.` };
+  }
 
   if (!weapon.rank) {
     return {
@@ -213,7 +240,8 @@ export const halfHp = unit => Math.floor((unit?.hp ?? 0) / 2);
 // WEAPON EFFECTIVENESS
 // --------------------------------------------------
 
-const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", "Valkyrie", "Ranger"]);
+const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", 
+   "Valkyrie", "Ranger", "Tarvos", "Maelduin"]);
 const ARMORED_CLASSES = new Set(["Knight", "General", "GreatKnight"]);
 const FLYING_CLASSES = new Set(["PegasusKnight", "Falcoknight", "WyvernRider", "WyvernLord", "WyvernKnight", 
    "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",]);
@@ -235,7 +263,10 @@ export function isEffective(weapon, defender) {
   if (!weapon || !defender) return false;
   const cName = defender.className ?? defender.constructor?.name ?? defender.name;
 
-  const effectiveAgainst = Array.isArray(weapon.effectiveAgainst) ? weapon.effectiveAgainst : [];
+    const effectiveAgainst = [
+    ...(Array.isArray(weapon.effectiveAgainst) ? weapon.effectiveAgainst : []),
+    ...(NAME_EFFECTIVE[weapon.name] ?? [])
+  ];
   if (effectiveAgainst.includes(cName)) return true;
 
   for (const cat of effectiveAgainst) {
@@ -269,6 +300,26 @@ export function getSRankBonus(unit, weapon) {
 
   return rank === "S" ? S_RANK_BONUS : 0;
 }
+
+// ==========================================
+// DEVIL AXE (recoil)
+// ==========================================
+
+// Chance (%) to hurt yourself on a hit = this minus your Luck.
+export const DEVIL_BASE_CHANCE = 50;
+
+export const isDevilWeapon = weapon =>
+  weapon?.recoil === true || weapon?.name === "Devil Axe";
+
+export function getRecoilChance(unit, weapon) {
+  if (!isDevilWeapon(weapon)) return 0;
+
+  return Math.max(0, DEVIL_BASE_CHANCE - (unit?.lck ?? 0));
+}
+
+// The damage the weapon would do to its own wielder.
+export const getRecoilDamage = (unit, weapon) =>
+  calculateCombat(unit, unit, weapon, null, weapon).damage;
 
 // --------------------------------------------------
 // COMBAT CALCULATION

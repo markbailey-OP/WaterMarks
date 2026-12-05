@@ -11,7 +11,7 @@ import {
 
 // Every armory purchase costs this many times the item's base worth.
 // Change this one number to rebalance the whole armory (also used for refunds).
-export const ARMORY_COST_MULTIPLIER = 2;
+export const ARMORY_COST_MULTIPLIER = 1;
 
 // An item's base worth. Items with no numeric worth count as 0.
 export const baseWorth = item =>
@@ -185,11 +185,19 @@ export function carryArmory(fort, fromClass, toClass) {
 
 export const STAT_BOOST_LIMIT = 10;     // boosters per class record
 export const STATS_ADDED_START = 0;     // counted as already added
-export const STAT_COST_STEP = 1.5;      // see getStatBoostCost
+export const STAT_COST_STEP = 0.2;      // see getStatBoostCost
 
 const STAT_LABELS = {
-  hp: "HP", power: "Str/Mag", skl: "Skl", spd: "Spd",
-  lck: "Lck", def: "Def", res: "Res", move: "Mov", con: "Con"
+  hp: "HP", 
+  power: "Str/Mag", 
+  skl: "Skl", 
+  spd: "Spd",
+  lck: "Lck", 
+  def: "Def", 
+  res: "Res", 
+  move: "Mov", 
+  con: "Con",
+  growth: "Growth"
 };
 
 const EMPTY_STATS = { count: 0, gains: {} };
@@ -199,10 +207,23 @@ export const getStatRecord = (fort, className) =>
   fort?.statBoosts?.[className] ?? EMPTY_STATS;
 
 // First booster costs its worth, then x1.5, x3, x4.5 ...
-export function getStatBoostCost(item, record) {
-  const added = (record?.count ?? 0) + STATS_ADDED_START;
+// How many times this booster's stat was already bought for the class,
+// worked out from the recorded gains (so old saves need no new data).
+function getRepeatCount(item, record) {
+  const boost = item?.statBoost;
 
-  return Math.round(baseWorth(item) * Math.max(1, added * STAT_COST_STEP));
+  if (!boost || !(boost.amount > 0)) return 0;
+
+  return Math.round((record?.gains?.[boost.stat] ?? 0) / boost.amount);
+}
+
+// The first booster of each kind costs its worth. Each repeat of the SAME
+// booster costs more: x1.5, x3, x4.5 ... Different boosters never raise
+// each other's price. (The 10-booster limit per class still counts all.)
+export function getStatBoostCost(item, record) {
+  const repeats = getRepeatCount(item, record) + STATS_ADDED_START;
+
+  return Math.round(baseWorth(item) + baseWorth(item) * Math.max(0, repeats * STAT_COST_STEP));
 }
 
 // "+7 HP, +2 Str/Mag", or "none".
@@ -239,6 +260,11 @@ export function applyStatBoosts(unit, record) {
 
   for (const [stat, amount] of Object.entries(record.gains ?? {})) {
     if (!(amount > 0)) continue;
+
+    if (stat === "growth") {
+      unit.growthBonus = (unit.growthBonus ?? 0) + amount;
+      continue;
+    }
 
     const key = stat === "hp" ? "maxHp"
       : stat === "power" ? (unit.mag != null ? "mag" : "str")

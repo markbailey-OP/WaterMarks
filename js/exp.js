@@ -416,9 +416,12 @@ function isTrainee(unit) {
 
 export function levelUp(unit) {
   const gainedStats = {};
+  const bonus = unit.growthBonus ?? 0;
 
-  for (const [stat, growthRate] of Object.entries(unit.growthRates ?? {})) {
-    if (!Number.isFinite(growthRate) || growthRate <= 0) continue;
+  for (const [stat, baseRate] of Object.entries(unit.growthRates ?? {})) {
+    if (!Number.isFinite(baseRate) || baseRate <= 0) continue;
+
+    const growthRate = baseRate + bonus;
 
     // Each stat rolls LVL_FACTOR times per level.
     for (let roll = 0; roll < LVL_FACTOR; roll++) {
