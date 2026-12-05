@@ -67,7 +67,7 @@ export class Luna extends Dark {
       crit: 10,
       uses: 10,
       wExp: 1,
-      worth: 4200,
+      worth: 1500,
       ignoresRes: true,
       effect: "Ignores the enemy's Resistance."
     });
@@ -85,7 +85,7 @@ export class Nosferatu extends Dark {
       crit: 0,
       uses: 10,
       wExp: 1,
-      worth: 3200,
+      worth: 1350,
       drain: 1,
       effect: "User recovers HP equal to damage dealt."
     });

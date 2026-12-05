@@ -51,7 +51,7 @@ export class SilverLance extends Lance {
   constructor() {
     super("Silver Lance", {
       rank: "A", wt: 10, might: 14, hit: 75, crit: 0,
-      uses: 8, worth: 1200, wExp: 1
+      uses: 8, worth: 2000, wExp: 3
     });
   }
 }
@@ -144,7 +144,7 @@ export class Reginleif extends Lance {
   constructor() {
     super("Reginleif", {
       rank: "D", wt: 8, might: 10, hit: 80, crit: 10,
-      uses: 15, worth: 2500, wExp: 2,
+      uses: 15, worth: 1500, wExp: 2,
       effect: "Effective against horseback and armoured units"
     });
   }
