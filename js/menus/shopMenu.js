@@ -42,14 +42,13 @@ import {
 } from "../strongholds.js";
 import { getPendingMove } from "./attackState.js";
 import { escapeHtml } from "../utils.js";
-import { isMonster } from "../combat.js";
+import { isMonster, getWeaponClassLock } from "../combat.js";
 
 // ==========================================
 // CONSTANTS
 // ==========================================
 
 // Unit price = population weight x this value.
-// (Soldier-type = 800, non-trainee magic users = 1000.)
 const UNIT_PRICE_PER_WEIGHT = 1000;
 
 const ITEM_CATEGORIES = [
@@ -79,6 +78,12 @@ const PROMOTION_ONLY = new Set([
   "Cavalier", "Knight", "Fighter", "Pirate", "Mage", "Monk", "Shaman", "Priest",
   "WyvernRider", "PegasusKnight", "Brigand", "Mercenary", "Myrmidon", "Soldier"
 ]);
+
+// Don't show certain items in the shop if you can't use them
+const lockAllows = (entry, className) => {
+  const lock = getWeaponClassLock(new entry.Cls());
+  return !lock || lock.includes(className);
+};
 
 function canBuyUnit(team, className) {
   if (NEVER_BUYABLE.has(className)) return false;
@@ -487,7 +492,7 @@ function render(keepSelection = false) {
 	  body =
 	    (stat
 	      ? `<p class="shop-sub">Boosts a class's future spawns. ` +
-	        `Each booster costs more. Base price shown.</p>`
+	        `Repeats of the same booster cost more. Base price shown.</p>`
            : promo
           ? `<p class="shop-sub">Goes into your inventory ` +
             `(${carried}/${MAX_INVENTORY}). If full, you choose an item to replace. One use.</p>`
@@ -548,7 +553,10 @@ function render(keepSelection = false) {
   body =
     `<p class="shop-sub">${escapeHtml(strongholdLabel(tile))}: ` +
     `${escapeHtml(pending?.entry.name)}</p>` +
-    (tile ? getArmoryClasses(team, tile) : []).map(name =>
+    (tile
+      ? getArmoryClasses(team, tile).filter(name => lockAllows(pending.entry, name))
+      : []
+    ).map(name =>
       button("armory-unit", name, { data: { unit: name } })
     ).join("") +
     button("back", "BACK");

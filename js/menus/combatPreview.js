@@ -1,7 +1,12 @@
 import { gameGrid } from "../gameState.js";
 import {
-  calculateCombat, canUseWeapon, isBrave,
-  cannotBeCountered, drainFraction
+  calculateCombat, 
+  canUseWeapon, 
+  isBrave,
+  cannotBeCountered, 
+  drainFraction,
+  getRecoilChance, 
+  getRecoilDamage
 } from "../combat.js";
 import { 
   isImmobile, 
@@ -139,7 +144,13 @@ export function buildCombatPreview(attack, weapon) {
     drain: Math.floor(
       Math.min(result.damage, defender.hp) * drainFraction(weapon)
     ),
-    defenderStrikes: canCounter ? defenderHits * (defenderDoubles ? 2 : 1) : 0
+    defenderStrikes: canCounter ? defenderHits * (defenderDoubles ? 2 : 1) : 0,
+    attackerRecoil: getRecoilChance(unit, weapon) > 0
+      ? { chance: getRecoilChance(unit, weapon), damage: getRecoilDamage(unit, weapon) }
+      : null,
+    defenderRecoil: canCounter && getRecoilChance(defender, defenderWeapon) > 0
+      ? { chance: getRecoilChance(defender, defenderWeapon), damage: getRecoilDamage(defender, defenderWeapon) }
+      : null,
   };
 }
 
@@ -195,6 +206,7 @@ export function showCombatPreview(
           <p>Dmg: <strong>${result.damage}</strong>${attackerStrikes > 1 ? ` <strong>x${attackerStrikes}</strong>` : ""}</p>
           <p>Hit: <strong>${result.hit}%</strong></p>
           <p>Crit: <strong>${result.crit}%</strong></p>
+            ${preview.attackerRecoil ? `<p>Recoil: <strong>${preview.attackerRecoil.chance}%</strong> (${preview.attackerRecoil.damage})</p>` : ""}
         </div>
 
         <div class="combat-preview-unit">
@@ -211,6 +223,7 @@ export function showCombatPreview(
           <p>Dmg: <strong>${counterResult.damage}</strong>${defenderStrikes > 1 ? ` <strong>x${defenderStrikes}</strong>` : ""}</p>
           <p>Hit: <strong>${counterResult.hit}%</strong></p>
           <p>Crit: <strong>${counterResult.crit}%</strong></p>
+            ${preview.defenderRecoil ? `<p>Recoil: <strong>${preview.defenderRecoil.chance}%</strong> (${preview.defenderRecoil.damage})</p>` : ""}
         </div>
 
       </div>

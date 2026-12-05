@@ -14,7 +14,9 @@ import {
   canUseWeapon, 
   isBrave,
   halvesHp,
-  drainFraction
+  drainFraction,
+  getRecoilChance, 
+  getRecoilDamage
 } from "../combat.js";
 import {
   equipItem,
@@ -240,12 +242,30 @@ async function resolveUnitStrike(
     await sleep(animMs(500));
     setAlert(null);
   }
+  
+  // Devil Axe: the user may hurt himself on a hit.
+  let selfDefeated = false;
+  const recoilChance = getRecoilChance(attacker, weapon);
+
+  if (recoilChance > 0 && attacker.hp > 0 && Math.random() * 100 < recoilChance) {
+    const selfDamage = Math.min(attacker.hp, getRecoilDamage(attacker, weapon));
+
+    if (selfDamage > 0) {
+      setAlert([{ text: "RECOIL", unit: attacker, color: "#ff8a8a" }]);
+      await sleep(animMs(500));
+      setAlert(null);
+
+      await animateHpChange(attacker, -selfDamage, teamOne, teamTwo);
+      selfDefeated = attacker.hp <= 0;
+    }
+  }
 
   return {
     hit: true,
     critical: outcome.critical,
     damage: actualDamage,
     defeated,
+    selfDefeated,
     weaponBroke
   };
 }
@@ -260,7 +280,7 @@ async function resolveStrikes(
   attacker, defender, weapon, result, teamOne, teamTwo, indirect
 ) {
   const total = {
-    hit: false, critical: false, damage: 0, defeated: false, weaponBroke: false
+    hit: false, critical: false, damage: 0, defeated: false, selfDefeated: false, weaponBroke: false
   };
 
   const count = isBrave(weapon) ? 2 : 1;
@@ -278,6 +298,7 @@ async function resolveStrikes(
     total.critical ||= strike.critical;
     total.damage += strike.damage ?? 0;
     total.defeated ||= strike.defeated;
+    total.selfDefeated ||= strike.selfDefeated;
     total.weaponBroke ||= strike.weaponBroke;
   }
 
@@ -336,6 +357,7 @@ async function resolveCombat(attack, attacker, defender, preview) {
 
   // Defender counterattacks if alive and able to counter.
   if (
+    attacker.hp > 0 &&  // In case the attacker sepuku'd by Devil Axe
     defender.hp > 0 &&
     !isImmobile(defender) &&
     preview.canCounter &&
