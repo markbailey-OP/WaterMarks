@@ -31,7 +31,7 @@ export class Lightning extends Light {
       might: 4,
       hit: 95,
       crit: 5,
-      uses: 35,
+      uses: 15,
       wExp: 1,
       worth: 630,
       effect: "NONE"
@@ -48,7 +48,7 @@ export class Shine extends Light {
       might: 6,
       hit: 90,
       crit: 8,
-      uses: 30,
+      uses: 12,
       wExp: 2,
       worth: 900,
       effect: "NONE"
@@ -65,7 +65,7 @@ export class Divine extends Light {
       might: 8,
       hit: 85,
       crit: 10,
-      uses: 25,
+      uses: 10,
       wExp: 1,
       worth: 2500,
       effect: "NONE"
@@ -104,7 +104,7 @@ export class Aura extends Light {
       might: 12,
       hit: 85,
       crit: 15,
-      uses: 20,
+      uses: 8,
       wExp: 1,
       worth: 2000,
       effect: "NONE"
@@ -123,7 +123,7 @@ export class Ivaldi extends Light {
       might: 17,
       hit: 90,
       crit: 5,
-      uses: 30,
+      uses: 5,
       wExp: 1,
       worth: 5000,
       effect: "Defense +5; effective against monsters."

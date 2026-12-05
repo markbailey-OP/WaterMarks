@@ -31,7 +31,7 @@ export class Hex extends Dark {
       might: 6,
       hit: 70,
       crit: 0,
-      uses: 50,
+      uses: 20,
       wExp: 1,
       worth: 600,
       effect: "NONE"
@@ -48,7 +48,7 @@ export class Flux extends Dark {
       might: 9,
       hit: 80,
       crit: 0,
-      uses: 45,
+      uses: 15,
       wExp: 1,
       worth: 900,
       effect: "NONE"
@@ -65,7 +65,7 @@ export class Luna extends Dark {
       might: 0,
       hit: 50,
       crit: 10,
-      uses: 30,
+      uses: 10,
       wExp: 1,
       worth: 4200,
       ignoresRes: true,
@@ -83,7 +83,7 @@ export class Nosferatu extends Dark {
       might: 10,
       hit: 70,
       crit: 0,
-      uses: 20,
+      uses: 10,
       wExp: 1,
       worth: 3200,
       drain: 1,
@@ -124,9 +124,9 @@ export class Fenrir extends Dark {
       might: 15,
       hit: 70,
       crit: 0,
-      uses: 20,
+      uses: 10,
       wExp: 1,
-      worth: 9000,
+      worth: 2000,
       effect: "NONE"
     });
   }
@@ -143,7 +143,7 @@ export class Gleipnir extends Dark {
       might: 23,
       hit: 80,
       crit: 0,
-      uses: 30,
+      uses: 5,
       wExp: 1,
       worth: 5000,
       effect: "Skill +5. Effective against monsters."
@@ -154,13 +154,14 @@ export class Gleipnir extends Dark {
 export class Naglfar extends Dark {
   constructor() {
     super("Naglfar", {
-      rank: "S",
+      rank: "Prf",
+      onlyClasses: ["Necromancer"],
       range: [1, 2],
       wt: 18,
       might: 25,
       hit: 95,
       crit: 0,
-      uses: 30,
+      uses: 5,
       wExp: 1,
       worth: 5000,
       effect: "Necromancer only"

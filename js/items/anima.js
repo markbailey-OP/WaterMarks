@@ -29,7 +29,7 @@ export class Fire extends Anima {
       might: 5,
       hit: 90,
       crit: 0,
-      uses: 40,
+      uses: 15,
       wExp: 1,
       worth: 560,
       effect: "NONE"
@@ -46,7 +46,7 @@ export class Thunder extends Anima {
       might: 8,
       hit: 80,
       crit: 5,
-      uses: 35,
+      uses: 12,
       wExp: 1,
       worth: 700,
       effect: "NONE"
@@ -63,7 +63,7 @@ export class Elfire extends Anima {
       might: 10,
       hit: 85,
       crit: 0,
-      uses: 30,
+      uses: 10,
       wExp: 2,
       worth: 1200,
       effect: "NONE"
@@ -102,7 +102,7 @@ export class Fimbulvetr extends Anima {
       might: 13,
       hit: 80,
       crit: 0,
-      uses: 20,
+      uses: 8,
       wExp: 1,
       worth: 2000,
       effect: "NONE"
@@ -119,7 +119,7 @@ export class Excalibur extends Anima {
       might: 18,
       hit: 90,
       crit: 10,
-      uses: 30,
+      uses: 5,
       wExp: 1,
       worth: 5000,
       effect: "Speed +5; effective against monsters."
@@ -139,9 +139,9 @@ export class Alacalibur extends Anima {
       might: 8,
       hit: 85,
       crit: 0,
-      uses: 20,
+      uses: 8,
       wExp: 1,
-      worth: 1100,
+      worth: 1500,
       effect: "Effective against flying units."
     });
   }

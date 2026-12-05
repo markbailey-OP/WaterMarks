@@ -20,7 +20,7 @@ export class Heal extends Staff {
       heal: 10,
       rank: "E",
       range: 1,
-      uses: 30,
+      uses: 20,
       wExp: 2,
       exp: 11,
       worth: 600,
@@ -35,7 +35,7 @@ export class Mend extends Staff {
       heal: 20,
       rank: "D",
       range: 1,
-      uses: 20,
+      uses: 15,
       wExp: 3,
       exp: 30,
       worth: 1000,
@@ -50,7 +50,7 @@ export class Recover extends Staff {
       heal: "full",
       rank: "C",
       range: 1,
-      uses: 15,
+      uses: 8,
       wExp: 3,
       exp: 50,
       worth: 2250,
@@ -65,7 +65,7 @@ export class Physic extends Staff {
       heal: 10,
       rank: "B",
       range: "1~Mag/2",
-      uses: 15,
+      uses: 10,
       wExp: 3,
       exp: 50,
       worth: 3750,
@@ -79,7 +79,7 @@ export class Fortify extends Staff {
     super("Fortify", {
       rank: "A",
       range: "1~Mag/2",
-      uses: 8,
+      uses: 5,
       wExp: 5,
       exp: 70,
       worth: 8000,
@@ -155,7 +155,7 @@ export class Warp extends Staff {
     super("Warp", {
       rank: "A",
       range: 1,
-      uses: 5,
+      uses: 1,
       wExp: 7,
       exp: 55,
       worth: 7500,
@@ -183,7 +183,7 @@ export class Illuminate extends Staff {
     super("Illuminate", {
       rank: "D",
       range: "1~Mag/2",
-      uses: 10,
+      uses: 8,
       wExp: 5,
       exp: 25,
       worth: 1000,
@@ -211,7 +211,7 @@ export class Unlock extends Staff {
     super("Unlock", {
       rank: "D",
       range: [1, 2],
-      uses: 10,
+      uses: 3,
       wExp: 5,
       exp: 25,
       worth: 1500,
@@ -225,7 +225,7 @@ export class Barrier extends Staff {
     super("Barrier", {
       rank: "C",
       range: 1,
-      uses: 15,
+      uses: 8,
       wExp: 4,
       exp: 25,
       worth: 2250,
@@ -244,7 +244,7 @@ export class Latona extends Staff {
       uses: 3,
       wExp: 1,
       exp: 100,
-      worth: "N/A",
+      worth: 6000,
       effect: "Restores HP and cures status conditions for all other units on the map."
     });
   }

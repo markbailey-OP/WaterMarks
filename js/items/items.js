@@ -2,7 +2,7 @@ export class Item {
   constructor(type, name = "NULL") {
     this.type = type;
     this.name = name;
-    this.uses = 46;
+    this.uses = 15;
     this.maxUses = this.uses;
     this.worth = 460;
     this.effectiveAgainst = [];
@@ -191,7 +191,8 @@ export class MetisTome extends Consumable {
     super("Metis's Tome", {
       uses: 1,
       worth: 5000,
-      effect: "Permanently raises all of the user's growth rates by 5."
+      statBoost: { stat: "growth", amount: 5 },
+      effect: "Raises every growth rate by 5% for this class's future spawns."
     });
   }
 }
@@ -347,7 +348,7 @@ export class JunaFruit extends Consumable {
     super("Juna Fruit", {
       uses: 1,
       worth: "N/A",
-      effect: "Lowers the user's level by 1–5. Requires level 9 or higher; normally unobtainable without codes."
+      effect: "Summons Manakete or DracoZombie"
     });
   }
 }
