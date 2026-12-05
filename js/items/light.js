@@ -67,7 +67,7 @@ export class Divine extends Light {
       crit: 10,
       uses: 10,
       wExp: 1,
-      worth: 2500,
+      worth: 1200,
       effect: "NONE"
     });
   }
