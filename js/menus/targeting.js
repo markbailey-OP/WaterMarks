@@ -1,6 +1,7 @@
 import { gameGrid } from "../gameState.js";
 import { canUseWeapon, isWeapon } from "../combat.js";
 import { getStatusList, hasStatus, cureScore } from "../status.js";
+import { fogOn, getViewTeam, makeVisionTest } from "../fog.js";
 
 // ==========================================
 // SHARED RANGE HELPERS
@@ -309,6 +310,9 @@ export function canUseHealingStaff(unit, x, y) {
 
 export function findAttackTargets(unit, x, y) {
   const targets = [];
+  const seen = fogOn() && unit.team === getViewTeam()
+    ? makeVisionTest(unit.team)
+    : null;
 
   for (let ty = 0; ty < gameGrid.length; ty++) {
     for (let tx = 0; tx < gameGrid[ty].length; tx++) {
@@ -316,6 +320,8 @@ export function findAttackTargets(unit, x, y) {
       let target = null;
 
       if (tile.unit && tile.unit.team !== unit.team) {
+        if (seen && !seen(tx, ty)) continue;
+
         target = {
           type: "unit",
           name: tile.unit.name,

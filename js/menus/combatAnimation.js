@@ -222,10 +222,11 @@ export function updateBattleStatus(teamOne, teamTwo = null) {
     maxHp: u.maxHp
   });
 
-  setBattleStatus({
+    setBattleStatus({
     teamOne: snapshot(teamOne),
     teamTwo: teamTwo ? snapshot(teamTwo) : null,
-    attacker: teamOne
+    attacker: teamOne,
+    units: teamTwo ? [teamOne, teamTwo] : [teamOne]
   });
 }
 

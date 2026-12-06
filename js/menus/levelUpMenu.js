@@ -2,6 +2,7 @@ import { setBattleAnimation } from "../gameArea.js";
 import { sleep as rawSleep, escapeHtml, statMarkup, levelLabel } from "../utils.js";
 import { animMs } from "../settings.js";
 import { MAX_LEVEL } from "../exp.js";
+import { canSeeUnit } from "../fog.js";
 
 // Every pause on the EXP and level-up screens follows the animation speed.
 const sleep = ms => rawSleep(animMs(ms));
@@ -119,6 +120,7 @@ async function animateExpBar(unit, result, level, from, to) {
 // `result` is the object returned by awardClassExp().
 export async function animateExpAward(unit, result, startingExp) {
   // Defeated units can receive EXP, but should not show an animation.
+  if (!canSeeUnit(unit)) return;
   if (!unit || unit.hp <= 0 || !result || result.expGained <= 0) {
     return;
   }

@@ -26,6 +26,7 @@ import {
   decayTempRes 
 } from "../status.js";
 import { isGameOver } from "../victory.js";
+import { setViewTeam } from "../fog.js";
 
 
 // ==========================================
@@ -42,6 +43,9 @@ export function endTurn() {
   tickSleep(side);            // its sleepers count down
   resetUnitsForNewSide();
   endCurrentSide();
+  // A human side's vision shows while it moves and stays up through the
+  // CPU turns that follow, until the next human side starts.
+  if (!isCpuSide(side)) setViewTeam(side);
 
   // CPU forts choose their queue before reinforcements spawn.
   if (isCpuSide(side)) setCpuQueues(side);
