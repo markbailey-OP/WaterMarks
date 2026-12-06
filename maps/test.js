@@ -2,6 +2,7 @@ export const HUMAN_TEAMS = [1, 3, 4];     // teams a player may control. Teams n
 
 // "human" = trainee classes, "monster" = monster classes. Any mix of 4 teams.
 export const TEAM_ROSTERS = { 1: "human", 4: "monster" };
+export const FOG_OF_WAR = true;
 
 export const WIN_RULES = {
   fortPercent: 66,       // % of all forts AND caves to hold. null = off
