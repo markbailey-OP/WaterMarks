@@ -19,6 +19,11 @@ import {
   resetCamera,
   tileToScreen
 } from "./camera.js";
+import { 
+  currentVision, 
+  getViewTeam, 
+  canSeeUnit 
+} from "./fog.js";
 
 import { drawTerrainTile } from "./tileset.js";
 import { drawUnitSprite } from "./sprites.js";
@@ -290,6 +295,22 @@ function getPanelTop(unit, height) {
     : 10;
 }
 
+// Transparent gray over every tile outside the viewer's vision.
+function drawFog(ctx, seen) {
+  ctx.fillStyle = "rgba(90, 90, 90, 0.5)";
+  ctx.beginPath();
+
+  for (let y = 0; y < gameGrid.length; y++) {
+    for (let x = 0; x < gameGrid[y].length; x++) {
+      if (gameGrid[y][x] && !seen(x, y)) {
+        ctx.rect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+    }
+  }
+
+  ctx.fill();
+}
+
 export const myGameArea = {
   canvas: null,
   context: null,
@@ -304,7 +325,7 @@ export const myGameArea = {
     }
 
     // Calculate map dimensions.
-        const rows = gameGrid.length;
+    const rows = gameGrid.length;
     const columns = Math.max(0, ...gameGrid.map(row => row.length));
 
     worldWidth = columns * TILE_SIZE;
@@ -345,19 +366,23 @@ export const myGameArea = {
     this.frame = requestAnimationFrame(loop);
   },
   
-  drawMap() {
-  if (!this.context) return;
+    drawMap() {
+    if (!this.context) return;
 
-  if (mapDirty || !mapLayer) {
-    renderMapLayer();
-  }
+    if (mapDirty || !mapLayer) {
+      renderMapLayer();
+    }
 
-  if (mapLayer) {
-    this.context.drawImage(mapLayer, 0, 0);
-  }
-},
+    if (mapLayer) {
+      this.context.drawImage(mapLayer, 0, 0);
+    }
 
-    clear() {
+    const seen = currentVision();
+
+    if (seen) drawFog(this.context, seen);
+  },
+  
+  clear() {
     if (!this.context || !this.canvas) return;
 
     const ctx = this.context;
@@ -371,13 +396,16 @@ export const myGameArea = {
     // World space until drawUnits() switches back for the HUD.
     applyCamera(ctx);
   },
+  
 
   // ==========================================
   // DRAW BATTLE HP STATUS
   // ==========================================
 
   drawBattleStatus() {
+    
     if (!this.context || !battleStatus) return;
+    if (battleStatus.units && !battleStatus.units.some(canSeeUnit)) return;
 
     const ctx = this.context;
     const colors = getThemeColors();
@@ -497,7 +525,9 @@ if (!single) {
   // ==========================================
 
   drawTerrainStatus() {
+    
     if (!this.context || !terrainStatus) return;
+    if (!canSeeUnit(terrainStatus.attacker)) return;
 
     const ctx = this.context;
     const colors = getThemeColors();
@@ -563,6 +593,7 @@ if (!single) {
 
     const ctx = this.context;
     const animation = battleAnimation;
+    if (!canSeeUnit(animation.unit)) return;
     const colors = getThemeColors();
 
     // ==========================================
@@ -672,6 +703,10 @@ if (!single) {
     if (!this.context) return;
 
     const ctx = this.context;
+    const seen = currentVision();
+    const viewTeam = getViewTeam();
+    const hides = (unit, x, y) =>
+      Boolean(seen) && unit.team !== viewTeam && !seen(x, y);
 
     // ==========================================
     // PASS 1: OVERLAYS (always underneath units)
@@ -775,7 +810,9 @@ if (!single) {
         const ballista = tile?.ballista;
         if (!ballista) continue;
 
-        const crew = tile.unit?.inBallista ? tile.unit : null;
+                const crew = tile.unit?.inBallista && !hides(tile.unit, x, y)
+          ? tile.unit
+          : null;
 
         // The occupied ballista takes on the crew's team colour, used
         // (grey) state, status, selection and attack lunge.
@@ -820,6 +857,7 @@ if (!single) {
         const unit = gameGrid[y][x]?.unit;
 
         if (!unit) continue;
+        if (hides(unit, x, y)) continue;
         // A crewed ballista is already drawn in Pass 2 in place of the unit.
         if (hiddenCrew.has(`${x},${y}`)) continue;
 
@@ -867,7 +905,12 @@ if (!single) {
 
     const zoom = getScale();
 
-    if (battleAnimation?.outcomeText) {
+    // outcome text: wrap the existing block
+    if (
+      battleAnimation?.outcomeText &&
+      (canSeeUnit(battleAnimation.attacker) ||
+        canSeeUnit(battleAnimation.defender))
+    ) {
       // Terrain strikes (and unit strikes) carry a fixed target tile.
       // Calling getUnitPosition(undefined) would match an empty tile,
       // so only look up a defender when there is one.
@@ -900,6 +943,7 @@ if (!single) {
     const stacked = new Map();
 
     for (const alert of skillAlerts) {
+      if (!canSeeUnit(alert.unit)) continue;
       const alertPosition = getUnitPosition(alert.unit);
 
       if (!alertPosition) continue;

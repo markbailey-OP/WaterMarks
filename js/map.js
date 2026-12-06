@@ -88,7 +88,11 @@ export async function loadMap(id) {
   STARTING_UNITS = data.STARTING_UNITS;
   BALLISTAS = Array.isArray(data.BALLISTAS) ? data.BALLISTAS : [];
   HUMAN_TEAMS = Array.isArray(data.HUMAN_TEAMS) ? data.HUMAN_TEAMS : [1, 2];
-  MAP_RULES = { rosters: data.TEAM_ROSTERS, win: data.WIN_RULES };
+  MAP_RULES = {
+    rosters: data.TEAM_ROSTERS,
+    win: data.WIN_RULES,
+    fog: data.FOG_OF_WAR === true
+  };
   FORT_LISTS = Array.isArray(data.FORT_LISTS) ? data.FORT_LISTS : [];
 
   const widths = new Set(MAP_LAYOUT.map(row => row.length));

@@ -94,6 +94,7 @@ import { performAttack } from "./menus/combatResolution.js";
 import { useHealingStaff } from "./menus/staffResolution.js";
 import { resolveSteal } from "./menus/stealResolution.js";
 import { isGameOver } from "./victory.js";
+import { currentVision } from "./fog.js";
 
 // Every pause in this file follows the CPU step speed.
 const sleep = async ms => {
@@ -219,6 +220,14 @@ function getTeamUnits(team) {
   });
 
   return units;
+}
+
+// The camera only follows the CPU where the human viewer can see it.
+// A unit that walks into view makes the camera jump to it.
+function focus(spot) {
+  const seen = currentVision();
+
+  if (!seen || seen(spot.x, spot.y)) gameCursor?.moveToTarget(spot);
 }
 
 function moveUnit(unit, from, to) {
@@ -508,7 +517,7 @@ function findBestAttack(unit, origins, danger, lordPos) {
 
 async function executeAttack(unit, from, best) {
   moveUnit(unit, from, best.origin);
-  gameCursor?.moveToTarget(best.origin);
+  focus(best.origin);
   await sleep(0);
 
   setActiveAttack({
@@ -674,7 +683,7 @@ async function stepOff(unit, position, moves, danger) {
   if (!step) return position;
 
   moveUnit(unit, position, step);
-  gameCursor?.moveToTarget(step);
+  focus(step);
   await sleep(STEP_PAUSE);
 
   return { x: step.x, y: step.y };
@@ -892,7 +901,7 @@ function findBestSteal(unit, origins, danger) {
 
 async function executeSteal(unit, from, best) {
   moveUnit(unit, from, best.origin);
-  gameCursor?.moveToTarget(best.origin);
+  focus(best.origin);
   await sleep(0);
 
   await resolveSteal(unit, best.victim, best.index);
@@ -977,7 +986,7 @@ function findBestHeal(unit, origins, danger) {
 
 async function executeHeal(unit, from, best) {
   moveUnit(unit, from, best.origin);
-  gameCursor?.moveToTarget(best.origin);
+  focus(best.origin);
   await sleep(0);
 
   await useHealingStaff(unit, best.staff, best.target.unit);
@@ -1339,7 +1348,7 @@ async function runShopErrand(
 
   if (shop) {
     moveUnit(unit, position, shop);
-    gameCursor?.moveToTarget(shop);
+    focus(shop);
     await sleep(STEP_PAUSE);
 
     buy();
@@ -1361,7 +1370,7 @@ async function runShopErrand(
 
   if (step.x !== position.x || step.y !== position.y) {
     moveUnit(unit, position, step);
-    gameCursor?.moveToTarget(step);
+    focus(step);
     await sleep(STEP_PAUSE);
     return "walked";
   }
@@ -1536,7 +1545,7 @@ async function takeUnitTurn(unit, ctx) {
 
   if (!position) return;
 
-  gameCursor?.moveToTarget(position);
+  focus(position);
   await sleep(STEP_PAUSE);
 
   const attackMode = getAi(unit) === "attack";
@@ -1702,7 +1711,7 @@ async function takeUnitTurn(unit, ctx) {
 
   if (choice && (choice.x !== position.x || choice.y !== position.y)) {
     moveUnit(unit, position, choice);
-    gameCursor?.moveToTarget(choice);
+    focus(choice);
     await sleep(STEP_PAUSE);
     current = { x: choice.x, y: choice.y };
   }

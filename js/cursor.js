@@ -35,6 +35,7 @@ import { openContextMenu } from "./menus/contextMenu.js";
 import { requestMove } from "./menus/movementMenu.js";
 import { getActiveAttack } from "./menus/attackState.js";
 import { isImmobile } from "./status.js";
+import { isUnitHidden } from "./fog.js";
 
 export class Cursor {
   constructor(x, y) {
@@ -306,7 +307,9 @@ export class Cursor {
       return;
     }
 
-    const unit = gameGrid[this.y]?.[this.x]?.unit;
+    let unit = gameGrid[this.y]?.[this.x]?.unit;
+
+    if (unit && isUnitHidden(unit, this.x, this.y)) unit = undefined;
 
     if (!sel.bool) {
       // Empty tiles open the context menu.

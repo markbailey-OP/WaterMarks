@@ -28,12 +28,14 @@ export const TEAM_COLORS = {
 
 export const DEFAULT_RULES = {
   rosters: { 1: "human", 2: "human", 3: "monster", 4: "monster" },
-  win: { fortPercent: 75, throneCapture: true, contenders: [1, 2] }
+  win: { fortPercent: 75, throneCapture: true, contenders: [1, 2] },
+  fog: false
 };
 
 const copyRules = source => ({
   rosters: { ...source.rosters },
-  win: { ...source.win, contenders: [...source.win.contenders] }
+  win: { ...source.win, contenders: [...source.win.contenders] },
+  fog: source.fog === true
 });
 
 export const rules = copyRules(DEFAULT_RULES);
@@ -45,7 +47,7 @@ const isTeam = team =>
 // Anything missing or invalid keeps its default, so partial maps are fine.
 export function setRules(overrides = {}) {
   const next = copyRules(DEFAULT_RULES);
-  const { rosters, win } = overrides ?? {};
+const { rosters, win, fog } = overrides ?? {};
 
   for (const team of Object.keys(next.rosters)) {
     const type = rosters?.[team];
@@ -68,9 +70,12 @@ export function setRules(overrides = {}) {
       next.win.contenders = win.contenders.filter(isTeam);
     }
   }
+  
+    if (typeof fog === "boolean") next.fog = fog;
 
   rules.rosters = next.rosters;
   rules.win = next.win;
+  rules.fog = next.fog;
 }
 
 // "human" or "monster".

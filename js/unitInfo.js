@@ -1,6 +1,7 @@
 import { gameGrid, TEAM_COLORS } from "./gameState.js";
 import { escapeHtml, levelLabel } from "./utils.js";
 import { currentStatus } from "./status.js";
+import { isUnitHidden } from "./fog.js";
 
 let lastKey = null;
 
@@ -25,7 +26,8 @@ export function updateUnitInfo(cursor) {
 
   if (!element || !cursor) return;
 
-  const unit = gameGrid[cursor.y]?.[cursor.x]?.unit;
+  const raw = gameGrid[cursor.y]?.[cursor.x]?.unit;
+  const unit = raw && !isUnitHidden(raw, cursor.x, cursor.y) ? raw : undefined;
   const status = unit ? currentStatus(unit) : null;
 
   const key = unit

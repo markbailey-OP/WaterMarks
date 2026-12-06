@@ -40,7 +40,8 @@ import {
   isCpuSide, 
   runCpuTurn,
   rollPromotionShop,
-  setControllers
+  setControllers,
+  getHumanTeams
 } from "./cpu.js";
 import { 
   pickSaveFile, 
@@ -79,6 +80,8 @@ import { endTurn } from "./menus/turnMenu.js";
 import { equipNextAvailableWeapon } from "./inventory.js";
 import { Cursor } from "./cursor.js";
 import { updateTileInfo } from "./tileInfo.js";
+import { setViewTeam } from "./fog.js";
+
 
 // Created when a game starts (after the title screen).
 let gameCursor = null;
@@ -261,6 +264,8 @@ function beginPlay(cursorStart = null) {
   updateTurnDisplay();
   
   checkVictory();
+  
+    setViewTeam(isCpuSide(side) ? (getHumanTeams()[0] ?? side) : side);
 
   // A save made on a side that is now CPU-controlled picks up here.
   if (!isGameOver() && isCpuSide(side)) {           // CHANGED
