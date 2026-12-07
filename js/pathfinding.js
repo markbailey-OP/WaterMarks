@@ -5,6 +5,10 @@ import {
   Plain, 
   SnagBridge } 
 from "./terrain.js";
+import { 
+  moverVision, 
+  hiddenFrom 
+} from "./fog.js";
 
 // Extra movement cost the CPU pays to plan for destroying an obstacle,
 // since breaking it takes unit actions.
@@ -156,19 +160,17 @@ const DIRECTIONS = [
 
 const key = (x, y) => `${x},${y}`;
 
-// Cost for a unit to enter a tile, or null if it cannot.
-// Walls and other impassable terrain, enemy-occupied tiles, and
-// tiles with no valid cost for this unit cannot be entered.
-// Friendly units can be passed through (and enemies if unit has 'pass').
-function getStepCost(tile, unit) {
+// Cost for a unit to enter a tile, or null if it cannot. An enemy blocks
+// the way only if the mover can see it: units hidden in the fog count as
+// open ground, so the road never bends around something you can't see.
+export function getStepCost(tile, unit, x = -1, y = -1, seen = null) {
   if (!tile.traversable) return null;
 
-  // Enemy units block the way, unless the mover has Pass.
-  // Stopping on an occupied tile is still refused by the callers.
   if (
     tile.unit !== undefined &&
     tile.unit.team !== unit.team &&
-    !hasAbility(unit, "pass")
+    !hasAbility(unit, "pass") &&
+    !hiddenFrom(seen, unit, tile.unit, x, y)
   ) {
     return null;
   }
@@ -178,6 +180,11 @@ function getStepCost(tile, unit) {
   if (cost <= 0 || !Number.isFinite(cost)) return null;
 
   return cost;
+}
+
+// Empty, or held by a unit the mover can't see (it finds out when it walks).
+function canStopOn(tile, unit, x, y, seen) {
+  return tile.unit === undefined || hiddenFrom(seen, unit, tile.unit, x, y);
 }
 
 function isInsideMap(x, y) {
@@ -196,6 +203,7 @@ function isInsideMap(x, y) {
 // Every empty tile the unit can stop on, with its movement cost.
 // This replaces running a separate path search per tile.
 export function getReachableTiles(startX, startY, unit) {
+  const seen = moverVision(unit);
   const open = new MinHeap();
   const best = new Map([[key(startX, startY), 0]]);
   const settled = new Set();
@@ -213,7 +221,10 @@ export function getReachableTiles(startX, startY, unit) {
     // The unit may stop on any empty tile except where it started.
     const isStart = current.x === startX && current.y === startY;
 
-    if (!isStart && gameGrid[current.y][current.x].unit === undefined) {
+    if (
+      !isStart &&
+      canStopOn(gameGrid[current.y][current.x], unit, current.x, current.y, seen)
+    ) {
       reachable.push({ x: current.x, y: current.y, cost: current.f });
     }
 
@@ -227,7 +238,7 @@ export function getReachableTiles(startX, startY, unit) {
 
       if (settled.has(neighborKey)) continue;
 
-      const cost = getStepCost(gameGrid[ny][nx], unit);
+      const cost = getStepCost(gameGrid[ny][nx], unit, nx, ny, seen);
 
       if (cost === null) continue;
 
@@ -251,7 +262,14 @@ export function getReachableTiles(startX, startY, unit) {
 
 export function findPath(startX, startY, endX, endY, unit) {
   // Early exit if destination is occupied by another unit (cannot stop there)
-  if (gameGrid[endY]?.[endX]?.unit !== undefined && !(startX === endX && startY === endY)) {
+  const seen = moverVision(unit);
+  const endTile = gameGrid[endY]?.[endX];
+
+  if (
+    endTile?.unit !== undefined &&
+    !(startX === endX && startY === endY) &&
+    !canStopOn(endTile, unit, endX, endY, seen)
+  ) {
     return null;
   }
 
@@ -301,11 +319,11 @@ export function findPath(startX, startY, endX, endY, unit) {
       const tile = gameGrid[ny][nx];
 
       // A unit cannot end its move on an occupied tile.
-      if (tile.unit !== undefined && nx === endX && ny === endY) {
+      if (nx === endX && ny === endY && !canStopOn(tile, unit, nx, ny, seen)) {
         continue;
       }
 
-      const cost = getStepCost(tile, unit);
+      const cost = getStepCost(tile, unit, nx, ny, seen);
 
       if (cost === null) continue;
 
@@ -396,4 +414,130 @@ export function getDistanceMap(unit, targetX, targetY, breakable = false) {
   }
 
   return dist;
+}
+
+// ==========================================
+// PATH THAT FOLLOWS THE CURSOR
+// ==========================================
+
+// `guide` is the tiles the cursor visited (start first, destination last).
+// 1. If that walk is legal and affordable, it is the path, exactly.
+// 2. Otherwise the cheapest-enough path that hugs the guide: each tile is
+//    penalised by its distance from the nearest guide tile, so the result
+//    shares as many tiles with the guide as it can within the move budget.
+// Returns { points, cost } (start excluded), or null if the destination
+// can't be reached with this unit's movement.
+export function resolvePath(unit, startX, startY, guide, endX, endY) {
+  const seen = moverVision(unit);
+  const endTile = gameGrid[endY]?.[endX];
+
+  if (!endTile) return null;
+
+  const atStart = startX === endX && startY === endY;
+
+  if (!atStart && !canStopOn(endTile, unit, endX, endY, seen)) return null;
+
+  const input = guide.map(({ x, y }) => ({ x, y }));
+
+  if (input.length === 0 || input[0].x !== startX || input[0].y !== startY) {
+    input.unshift({ x: startX, y: startY });
+  }
+
+  const last = input[input.length - 1];
+
+  if (last.x !== endX || last.y !== endY) input.push({ x: endX, y: endY });
+
+  // Case 1: the cursor's own walk.
+  let exact = true;
+  let walked = 0;
+
+  for (let i = 1; i < input.length; i++) {
+    const a = input[i - 1];
+    const b = input[i];
+    const adjacent = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+    const step = adjacent && isInsideMap(b.x, b.y)
+      ? getStepCost(gameGrid[b.y][b.x], unit, b.x, b.y, seen)
+      : null;
+
+    if (step === null) {
+      exact = false;
+      break;
+    }
+
+    walked += step;
+  }
+
+  if (exact && walked <= unit.move) {
+    return { points: input.slice(1), cost: walked };
+  }
+
+  // Case 2: closest legal path within the budget. Layer c holds the best
+  // state for each tile reached at exactly c movement.
+  const budget = Math.max(0, Math.floor(unit.move));
+  const layers = Array.from({ length: budget + 1 }, () => new Map());
+  const penalties = new Map();
+
+  const penalty = (x, y) => {
+    const k = key(x, y);
+
+    if (!penalties.has(k)) {
+      penalties.set(
+        k,
+        Math.min(...input.map(p => Math.abs(p.x - x) + Math.abs(p.y - y)))
+      );
+    }
+
+    return penalties.get(k);
+  };
+
+  layers[0].set(key(startX, startY), { x: startX, y: startY, pen: 0, prev: null });
+
+  for (let c = 0; c <= budget; c++) {
+    for (const node of layers[c].values()) {
+      for (const dir of DIRECTIONS) {
+        const nx = node.x + dir.x;
+        const ny = node.y + dir.y;
+
+        if (!isInsideMap(nx, ny)) continue;
+
+        const step = getStepCost(gameGrid[ny][nx], unit, nx, ny, seen);
+
+        if (step === null) continue;
+
+        const next = c + step;
+
+        if (next > budget) continue;
+
+        const pen = node.pen + penalty(nx, ny);
+        const k = key(nx, ny);
+        const old = layers[next].get(k);
+
+        if (!old || pen < old.pen) {
+          layers[next].set(k, { x: nx, y: ny, pen, prev: node });
+        }
+      }
+    }
+  }
+
+  let best = null;
+  let bestCost = 0;
+
+  for (let c = 0; c <= budget; c++) {
+    const node = layers[c].get(key(endX, endY));
+
+    if (node && (!best || node.pen < best.pen)) {
+      best = node;
+      bestCost = c;
+    }
+  }
+
+  if (!best) return null;
+
+  const points = [];
+
+  for (let node = best; node.prev; node = node.prev) {
+    points.unshift({ x: node.x, y: node.y });
+  }
+
+  return { points, cost: bestCost };
 }

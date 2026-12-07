@@ -57,6 +57,13 @@ export function setSummonTiles(tiles) {
   summonTiles = tiles ?? [];
 }
 
+let blockedAlert = null;
+
+// A "!" over the top right corner of the unit's square, from `from` to `until`.
+export function setBlockedAlert(unit, from, until) {
+  blockedAlert = { unit, from, until };
+}
+
 export function setMapDirty(dirty = true) {
   mapDirty = dirty;
 }
@@ -982,6 +989,33 @@ if (!single) {
 
       ctx.strokeText(alert.text, alertX, alertY);
       ctx.fillText(alert.text, alertX, alertY);
+    }
+    
+    if (blockedAlert) {
+      const now = performance.now();
+
+      if (now >= blockedAlert.until) {
+        blockedAlert = null;
+      } else if (now >= blockedAlert.from) {
+        const spot0 = getUnitPosition(blockedAlert.unit);
+
+        if (spot0) {
+          const spot = tileToScreen(spot0.x, spot0.y);
+
+          ctx.font = "bold 26px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "black";
+          ctx.fillStyle = "#ffdf55";
+
+          const bob = Math.sin(now / 70) * 2;
+
+          ctx.strokeText("!", spot.x + spot.size - 8, spot.y + 10 + bob);
+          ctx.fillText("!", spot.x + spot.size - 8, spot.y + 10 + bob);
+        }
+      }
     }
 
     // Draw battle and EXP displays.

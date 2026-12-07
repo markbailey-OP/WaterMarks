@@ -9,7 +9,8 @@ import {
 import {
   findPath,
   getMovementCost,
-  getReachableTiles
+  getReachableTiles,
+  resolvePath
 } from "./pathfinding.js";
 import {
   getAttackTiles,
@@ -230,6 +231,10 @@ export class Cursor {
       } else {
         this.route.push({ x: oldX, y: oldY });
       }
+      
+      const mover = gameGrid[sel.yCoord]?.[sel.xCoord]?.unit;
+
+      if (mover) this.syncRoute(mover);
     }
   }
   
@@ -361,7 +366,18 @@ export class Cursor {
 
     if (!validMove) return;
 
-    requestMove(selectedUnit, startX, startY, this.x, this.y);
+    const points = this.getPathPoints(selectedUnit);
+    const end = points[points.length - 1];
+    const path = end && end.x === this.x && end.y === this.y ? { points } : null;
+
+    const result = requestMove(selectedUnit, startX, startY, this.x, this.y, path);
+
+    // Ran into a hidden unit: the action is over, no menu.
+    if (result?.blocked) {
+      this.moveToTarget(result);
+      return;
+    }
+
     openUnitMenu(selectedUnit);
   }
 
@@ -450,45 +466,62 @@ export class Cursor {
   // PATH DRAWING
   // ==========================================
 
-  // The part of the route the unit can actually afford to walk.
-  // Cached, because the path only changes when the cursor moves.
-  getPathPoints(unit) {
-    const cacheKey =
-      `${sel.xCoord},${sel.yCoord},${this.x},${this.y}`;
+  // If the cursor's route is legal, it stays. If not (too long, blocked, or
+  // the cursor was tapped somewhere), the closest legal path replaces it, and
+  // that path is the route for every later cursor move.
+  syncRoute(unit) {
+    if (!sel.bool || !unit) return null;
 
-    if (this.pathCache?.key === cacheKey) {
-      return this.pathCache.points;
-    }
-
-    const path = findPath(
-      sel.xCoord,
-      sel.yCoord,
-      this.x,
-      this.y,
-      unit
+    const guide = [...this.route, { x: this.x, y: this.y }];
+    const result = resolvePath(
+      unit, sel.xCoord, sel.yCoord, guide, this.x, this.y
     );
 
-    const points = [];
+    if (!result) return null;
 
-    if (path) {
-      let totalCost = 0;
+    this.route = [{ x: sel.xCoord, y: sel.yCoord }, ...result.points].slice(0, -1);
 
-      for (const point of path.points) {
-        const tile = gameGrid[point.y]?.[point.x];
+    return result;
+  }
 
-        if (!tile) break;
+  // The path the unit will walk to the cursor. Cached until the cursor or
+  // its route changes.
+  getPathPoints(unit) {
+    const keyNow = () =>
+      `${sel.xCoord},${sel.yCoord},${this.x},${this.y}|` +
+      this.route.map(p => `${p.x}.${p.y}`).join(">");
 
-        const cost = getMovementCost(tile, unit.terrFactor);
+    if (this.pathCache?.key === keyNow()) return this.pathCache.points;
 
-        if (cost <= 0 || !Number.isFinite(cost)) break;
-        if (totalCost + cost > unit.move) break;
+    let points = [];
+    const resolved = this.syncRoute(unit);
 
-        totalCost += cost;
-        points.push(point);
+    if (resolved) {
+      points = resolved.points;
+    } else {
+      // Out of reach: show how far the shortest road gets.
+      const path = findPath(sel.xCoord, sel.yCoord, this.x, this.y, unit);
+
+      if (path) {
+        let totalCost = 0;
+
+        for (const point of path.points) {
+          const tile = gameGrid[point.y]?.[point.x];
+
+          if (!tile) break;
+
+          const cost = getMovementCost(tile, unit.terrFactor);
+
+          if (cost <= 0 || !Number.isFinite(cost)) break;
+          if (totalCost + cost > unit.move) break;
+
+          totalCost += cost;
+          points.push(point);
+        }
       }
     }
 
-    this.pathCache = { key: cacheKey, points };
+    this.pathCache = { key: keyNow(), points };
 
     return points;
   }

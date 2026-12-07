@@ -339,6 +339,7 @@ function attachCanvasListener() {
       gameCursor.y = tileY;
       gameCursor.pixlX = tileX * TILE_SIZE;
       gameCursor.pixlY = tileY * TILE_SIZE;
+      gameCursor.route = [];
       acknowledgeCursor(tileX, tileY);   // a tap never scrolls the map
 
       if (gameCursor.isChoosingAttackTarget()) {

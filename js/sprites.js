@@ -358,6 +358,8 @@ function getWalk(unit, x, y, now) {
     direction: dx < 0 ? "left" : dx > 0 ? "right" : dy > 0 ? "down" : "up"
   };
 }
+// When the last walk in progress ends (performance.now() time).
+export const getWalksEnd = () => lastWalkEnd;
 
 // ==========================================
 // DRAWING

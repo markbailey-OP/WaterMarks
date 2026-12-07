@@ -1,15 +1,13 @@
-import { 
-  gameGrid, 
-  rules, 
-  getUnitPosition 
-} from "./gameState.js";
+import { gameGrid, rules, getUnitPosition } from "./gameState.js";
+import { getPendingMove, getActiveAttack } from "./menus/attackState.js";
 
 // ==========================================
 // FOG OF WAR
 // ==========================================
 
 export const SCOUT_CLASSES = new Set(["Thief", "Rogue", "Assassin"]);
-export const SCOUT_BONUS = 6;
+export const VISION_RANGE = 4;
+export const SCOUT_BONUS = 4;
 
 // Whose vision the screen shows. Always a human team: the human side
 // that is moving, or the human side that moved last while the CPU plays.
@@ -19,14 +17,41 @@ export const getViewTeam = () => viewTeam;
 export const setViewTeam = team => { viewTeam = team; };
 export const fogOn = () => rules.fog === true;
 
-// Tiles a unit sees: its move stat (+6 for scouts). A unit manning a
-// ballista has move 0, so use the move it will get back.
-export function getVision(unit) {
-  const move = unit.inBallista
-    ? (unit._ballistaSavedMove ?? unit.move)
-    : unit.move;
+// Every unit sees 4 tiles; scouts see 8.
+export const getVision = unit =>
+  VISION_RANGE + (SCOUT_CLASSES.has(unit.className) ? SCOUT_BONUS : 0);
 
-  return (move ?? 0) + (SCOUT_CLASSES.has(unit.className) ? SCOUT_BONUS : 0);
+// Vision only moves with a unit once its action is over. Until then it
+// still sees from where it started the turn.
+const holds = new WeakMap();   // not saved: unit -> { x, y, until }
+
+// Keeps a unit's vision at (x, y) until the clock reaches `until`.
+export function holdVision(unit, x, y, until) {
+  holds.set(unit, { x, y, until });
+}
+
+function getVisionSpot(unit, x, y) {
+  const hold = holds.get(unit);
+
+  if (hold && performance.now() < hold.until) return hold;
+
+  const move = getPendingMove();
+
+  if (move?.unit === unit) return { x: move.startX, y: move.startY };
+
+  const attack = getActiveAttack();
+
+  if (attack?.unit === unit) {
+    if (attack.movedToAttackPosition) {
+      return { x: attack.originalX, y: attack.originalY };
+    }
+
+    if (attack.committedMove) {
+      return { x: attack.committedMove.startX, y: attack.committedMove.startY };
+    }
+  }
+
+  return { x, y };
 }
 
 // Returns (x, y) => true if that tile is within a unit of `team`'s vision.
@@ -39,7 +64,9 @@ export function makeVisionTest(team) {
       const unit = gameGrid[y][x]?.unit;
 
       if (unit && unit.team === team && unit.hp > 0) {
-        sources.push({ x, y, r: getVision(unit) });
+        const spot = getVisionSpot(unit, x, y);
+
+        sources.push({ x: spot.x, y: spot.y, r: getVision(unit) });
       }
     }
   }
@@ -67,7 +94,17 @@ export function isUnitHidden(unit, x, y) {
   return Boolean(seen) && unit.team !== viewTeam && !seen(x, y);
 }
 
-// Same, for a unit that may have just died (its last known tile is used).
+// Pathfinding helpers. Only the human viewer has fog; the CPU never does.
+export function moverVision(unit) {
+  return fogOn() && unit.team === viewTeam ? makeVisionTest(unit.team) : null;
+}
+
+export function hiddenFrom(seen, mover, other, x, y) {
+  return Boolean(seen) && other.team !== mover.team && !seen(x, y);
+}
+
+// Same as isUnitHidden, for a unit that may have just died (its last
+// known tile is used).
 const lastSpot = new WeakMap();
 
 export function canSeeUnit(unit) {
