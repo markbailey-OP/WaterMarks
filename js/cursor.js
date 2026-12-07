@@ -474,7 +474,7 @@ export class Cursor {
 
     const guide = [...this.route, { x: this.x, y: this.y }];
     const result = resolvePath(
-      unit, sel.xCoord, sel.yCoord, guide, this.x, this.y
+      unit, sel.xCoord, sel.yCoord, guide, this.x, this.y, true
     );
 
     if (!result) return null;

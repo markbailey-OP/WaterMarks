@@ -427,7 +427,7 @@ export function getDistanceMap(unit, targetX, targetY, breakable = false) {
 //    shares as many tiles with the guide as it can within the move budget.
 // Returns { points, cost } (start excluded), or null if the destination
 // can't be reached with this unit's movement.
-export function resolvePath(unit, startX, startY, guide, endX, endY) {
+export function resolvePath(unit, startX, startY, guide, endX, endY, preview = false) {
   const seen = moverVision(unit);
   const endTile = gameGrid[endY]?.[endX];
 
@@ -435,7 +435,18 @@ export function resolvePath(unit, startX, startY, guide, endX, endY) {
 
   const atStart = startX === endX && startY === endY;
 
-  if (!atStart && !canStopOn(endTile, unit, endX, endY, seen)) return null;
+  // Preview (the arrow) may end on an occupied tile. Real moves may not.
+  if (!preview && !atStart && !canStopOn(endTile, unit, endX, endY, seen)) {
+    return null;
+  }
+
+  // Step cost, ignoring whoever stands on the destination in preview mode.
+  const stepCost = (x, y) => {
+    const tile = gameGrid[y][x];
+    const isEnd = preview && x === endX && y === endY;
+
+    return getStepCost(isEnd ? { ...tile, unit: undefined } : tile, unit, x, y, seen);
+  };
 
   const input = guide.map(({ x, y }) => ({ x, y }));
 
@@ -456,7 +467,7 @@ export function resolvePath(unit, startX, startY, guide, endX, endY) {
     const b = input[i];
     const adjacent = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
     const step = adjacent && isInsideMap(b.x, b.y)
-      ? getStepCost(gameGrid[b.y][b.x], unit, b.x, b.y, seen)
+      ? stepCost(b.x, b.y)
       : null;
 
     if (step === null) {
@@ -500,7 +511,7 @@ export function resolvePath(unit, startX, startY, guide, endX, endY) {
 
         if (!isInsideMap(nx, ny)) continue;
 
-        const step = getStepCost(gameGrid[ny][nx], unit, nx, ny, seen);
+        const step = stepCost(nx, ny);
 
         if (step === null) continue;
 
