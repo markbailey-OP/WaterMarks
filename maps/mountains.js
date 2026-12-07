@@ -78,6 +78,50 @@ export const STRONGHOLD_OWNERS = [
   { x: 13, y: 42, team: 3 },
 ];
 
+export const FORT_LISTS = [
+// Blue forts
+  { x: 3, y: 0, units: ["Cleric", "Archer"],
+    slots: ["Cleric", "Archer"], maxSlots: 3 },
+  { x: 0, y: 3, units: ["Cleric", "Archer"], 
+	slots: ["Archer", "Cleric"], maxSlots: 3 },
+  { x: 2, y: 2, units: ["Pupil", "Recruit", "Trainee", "Journeyman"],
+	slots: ["Pupil", "Trainee", "Recruit"], maxSlots: 3 },
+  { x: 3, y: 3, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Trainee", "Journeyman", "Recruit"], maxSlots: 3 },
+  { x: 2, y: 3, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Journeyman", "Trainee", "Recruit"], maxSlots: 3 },
+  { x: 3, y: 2, units: ["Pupil", "Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Journeyman", "Pupil"], maxSlots: 3 },
+	
+// Red forts
+  { x: 24, y: 42, units: ["Cleric", "Archer"],
+    slots: ["Cleric", "Archer"], maxSlots: 3 },
+  { x: 27, y: 39, units: ["Cleric", "Archer"], 
+	slots: ["Archer", "Cleric"], maxSlots: 3 },
+  { x: 25, y: 40, units: ["Pupil", "Recruit", "Trainee", "Journeyman"],
+	slots: ["Pupil", "Trainee", "Recruit"], maxSlots: 3 },
+  { x: 24, y: 39, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Trainee", "Journeyman", "Recruit"], maxSlots: 3 },
+  { x: 25, y: 39, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Journeyman", "Trainee", "Recruit"], maxSlots: 3 },
+  { x: 24, y: 40, units: ["Pupil", "Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Journeyman", "Pupil"], maxSlots: 3 },
+    
+// Green Forts
+  { x: 8, y: 18, units: ["Initiate", "Revenant"],
+    slots: ["Initiate", "Revenant"], maxSlots: 3 },
+  { x: 11, y: 18, units: ["Initiate", "Revenant"], 
+	slots: ["Initiate", "Revenant"], maxSlots: 3 },
+  { x: 8, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Revenant", "Bonewalker"], maxSlots: 3 },
+  { x: 9, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Bonewalker", "Revenant"], maxSlots: 3 },
+  { x: 10, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Bonewalker", "Revenant"], maxSlots: 3 },
+  { x: 11, y: 17, units: ["Revenant", "Bonewalker"],
+	slots: ["Revenant", "Bonewalker"], maxSlots: 3 },
+];
+
 // Starting units:
 export const STARTING_UNITS = [
   // Team 1 (Blue)
