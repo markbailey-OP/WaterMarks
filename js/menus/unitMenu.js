@@ -14,7 +14,7 @@ import {
 } from "../inventory.js";
 import { escapeHtml, statMarkup, levelLabel } from "../utils.js";
 import { beginAttack } from "./attackMenu.js";
-import { cancelMove } from "./movementMenu.js";
+import { cancelMove, commitMove } from "./movementMenu.js";
 import {
   getActionIds,
   ACTION_LABELS,
@@ -479,7 +479,14 @@ function handleMenuAction(button) {
 
       if (!context) return;
 
-      runSubMenu(done => openTrade(context.unit, context.x, context.y, done));
+      runSubMenu(done =>
+        openTrade(context.unit, context.x, context.y, traded => {
+          // Items actually moved: the position is locked in. (Passing `true`
+          // to done would end the action, and the unit may still attack.)
+          if (traded) commitMove(context.unit);
+          done(false);
+        })
+      );
       break;
     }
 
@@ -714,7 +721,13 @@ function handleUnitMenuBack() {
   }
 
   // From the action list: a unit that just moved goes back where it was.
-  const unit = getInspectedUnit();
+    const unit = getInspectedUnit();
+
+  // After a trade the position is locked: BACK works like WAIT.
+  if (unit && hasPendingMove(unit) && getPendingMove().committed) {
+    waitWithUnit();
+    return;
+  }
 
   closeUnitMenu();
 

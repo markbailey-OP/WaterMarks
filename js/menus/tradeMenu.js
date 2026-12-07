@@ -40,6 +40,7 @@ let partner = null;
 let partners = [];
 let origin = null;
 let onClose = null;
+let traded = false;
 
 let mode = "pick";     // "pick" a partner, or "trade"
 let pickIndex = 0;
@@ -180,6 +181,7 @@ function transfer(from, fromIndex, to, toIndex) {
 
   equipNextAvailableWeapon(from);
   equipNextAvailableWeapon(to);
+  traded = true;
 }
 
 // ==========================================
@@ -285,6 +287,7 @@ export function openTrade(unit, x, y, done = null) {
   origin = { x, y };
   onClose = done;
   held = null;
+  traded = false;
   pickIndex = 0;
   col = 0;
   row = 0;
@@ -324,8 +327,10 @@ export function closeTrade() {
   origin = null;
   onClose = null;
   held = null;
+  const didTrade = traded;
+  traded = false;
 
   if (home) gameCursor.moveToTarget(home);
 
-  callback?.();
+  callback?.(didTrade);
 }

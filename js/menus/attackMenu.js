@@ -18,12 +18,14 @@ import {
   clearPendingMove,
   getActiveAttack,
   setActiveAttack,
-  clearActiveAttack
+  clearActiveAttack,
+  setPendingMove
 } from "./attackState.js";
 
 import { exitBallista } from "../inventory.js";
 import { showCombatPreview } from "./combatPreview.js";
 import { performAttack } from "./combatResolution.js";
+import { openUnitMenu } from "./unitMenu.js";
 
 import {
   pushInputContext,
@@ -119,7 +121,8 @@ function startAttack(
   originalY,
   destinationX,
   destinationY,
-  movedToAttackPosition
+  movedToAttackPosition,
+  committedMove = null
 ) {
   const attack = {
     unit,
@@ -130,7 +133,8 @@ function startAttack(
     destinationY,
     movedToAttackPosition,
     attackRange: getAttackRangeTiles(unit, destinationX, destinationY),
-    choosingTarget: true
+    choosingTarget: true,
+    committedMove
   };
 
   setActiveAttack(attack);
@@ -178,7 +182,16 @@ export function beginAttack(unit) {
 
   const move = getPendingMove();
 
-  if (move?.unit === unit) {
+  if (move?.unit === unit && move.committed) {
+    // Position locked by a trade: attack from here, and cancelling comes back.
+    clearPendingMove();
+
+    startAttack(
+      unit, targets,
+      position.x, position.y, position.x, position.y,
+      false, move
+    );
+  } else if (move?.unit === unit) {
     // Cancelling the attack later undoes the move too.
     clearPendingMove();
 
@@ -243,6 +256,15 @@ export function cancelAttack() {
   sel.yCoord = undefined;
 
   hideAttackMenu();
+  if (attack.committedMove) {
+    setPendingMove(attack.committedMove);
+
+    const spot = getUnitPosition(unit);
+
+    if (spot) gameCursor.moveToTarget(spot);
+
+    openUnitMenu(unit);
+  }
 }
 
 // ==========================================
