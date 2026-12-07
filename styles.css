@@ -1807,3 +1807,76 @@ canvas {
 .status-poison { color: #a64fd6; font-weight: bold; }
 .status-sleep  { color: #3f8fe0; font-weight: bold; }
 .status-stone  { color: #8a949c; font-weight: bold; }
+
+/* ==========================================
+   FIT TO WIDTH (no sideways scrolling)
+========================================== */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
+#gameScreen {
+  width: 100%;
+  max-width: 100%;
+}
+
+#gameArea {
+  max-width: 100%;
+}
+
+#gameCanvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.flex-container,
+.info-row {
+  width: 100%;
+  max-width: min(800px, 100%);
+  min-width: 0;
+}
+
+/* Turn / Side / Gold wraps instead of pushing the page wider. */
+.turn-controls {
+  height: auto;
+  min-height: 20px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.turn-controls p {
+  white-space: nowrap;
+  font-size: clamp(11px, 3.4vw, 14px);
+}
+
+@media (max-width: 550px) {
+  body {
+    margin: 4px;
+  }
+
+  .flex-container {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .direction-controls,
+  .action-controls {
+    min-width: 0;
+    padding: 4px;
+  }
+
+  .direction-controls button,
+  .action-controls button {
+    padding: 2px;
+    font-size: clamp(11px, 3.6vw, 14px);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* New status colors */
+.status-silence { color: #d4c13a; font-weight: bold; }
+.status-berserk { color: #e04848; font-weight: bold; }
