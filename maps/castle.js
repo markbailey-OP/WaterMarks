@@ -1,6 +1,18 @@
+export const HUMAN_TEAMS = [1, 2, 3];     // teams a player may control. Teams not in list default to CPU if present 
+
+// "human" = trainee classes, "monster" = monster classes. Any mix of 4 teams.
+export const TEAM_ROSTERS = { 1: "human", 2: "human", 3: "monster" };
+export const FOG_OF_WAR = false;
+
+export const WIN_RULES = {
+  fortPercent: 60,       // % of all forts AND caves to hold. null = off
+  throneCapture: true,   // capturing a contender's throne wins
+  contenders: [1, 2]     // the teams that can win
+};
+
 export const MAP_LAYOUT = `
 O	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	h	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	O
-F	F	F	F	F	F	F	F	F	F	O	F	F	F	F	F	O	H	O	F	F	F	F	F	O	F	F	F	F	F	F	F	F	F	F
+F	F	F	F	F	F	F	F	O	F	F	F	O	F	F	F	O	H	O	F	F	F	O	F	F	F	O	F	F	F	F	F	F	F	F
 F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	$	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F
 F	F	#	F	F	#	#	#	F	#	#	#	F	#	#	#	F	F	F	#	#	#	F	#	#	#	F	#	#	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	#	F	F
@@ -17,8 +29,8 @@ F	F	#	F	F	#	.	.	~	.	T	.	.	.	.	T	.	.	.	.	.	.	.	~	T	.	.	.	.	#	F	F	#	F	F
 .	.	T	.	.	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	~	.	.	.	.	.	.	.	.	.	.
 .	.	.	.	.	.	~	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	.	T	~	.	.	.	.	.	.	.	.	.	.
 .	.	.	T	~	~	~	.	.	.	.	.	T	.	.	.	.	T	.	.	.	.	.	.	~	.	.	.	.	T	.	.	.	.	.
-~	~	~	~	~	.	.	.	T	.	.	.	.	.	.	.	T	C T	.	.	.	.	.	~	~	.	.	.	T	T	.	.	.	.
-.	.	.	.	.	T	.	.	.	T	.	.	.	.	.	.	C C C	.	.	.	T	.	.	~	.	.	.	.	.	.	.	.	.
+~	~	~	~	~	.	.	.	T	.	.	.	.	.	.	.	T	C	T	.	.	.	.	.	~	~	.	.	.	T	T	.	.	.	.
+.	.	.	.	.	T	.	.	.	T	.	.	.	.	.	.	C	C	C	.	.	.	T	.	.	~	.	.	.	.	.	.	.	.	.
 .	.	.	.	.	.	.	.	T	T	.	.	.	.	.	.	T	T	.	.	.	.	T	.	.	~	~	.	.	.	.	.	.	.	.
 T	.	.	.	.	.	.	.	.	.	.	T	.	.	.	.	.	T	T	.	.	.	T	.	.	.	~	.	.	.	.	.	.	.	T
 M	M	M	M	M	M	.	.	.	.	.	T	T	.	.	.	.	.	.	.	.	.	.	.	.	.	~	T	.	M	M	M	M	M	M
@@ -30,20 +42,16 @@ P	P	P	P	P	M	M	M	.	.	.	T	.	.	O	.	O	H	O	.	O	.	.	.	.	.	.	M	M	M	P	P	P	P	P
 P	P	P	P	P	M	M	.	.	.	T	.	.	.	.	O	.	$	.	O	.	.	.	T	.	.	.	.	M	M	P	P	P	P	P
 `;
 
-// Teams the player may choose to control. Others are always CPU.
-export const HUMAN_TEAMS = [1, 2, 3];
-
-// Starting owners (team 1 = Blue, team 2 = Red).
-// Forts within walls belong to the team of the lord.
-// Corner and middle-of-map forts are neutral (unowned).
 export const STRONGHOLD_OWNERS = [
   // Team 1 (Blue) Throne & Forts within walls
   { x: 17, y: 1, team: 1 },  // Throne
   { x: 0, y: 0, team: 1 }, 
-  { x: 10, y: 1, team: 1 }, 
+  { x: 8, y: 1, team: 1 }, 
+  { x: 12, y: 1, team: 1 }, 
   { x: 16, y: 1, team: 1 },   
   { x: 18, y: 1, team: 1 },  
-  { x: 24, y: 1, team: 1 },   
+  { x: 22, y: 1, team: 1 }, 
+  { x: 26, y: 1, team: 1 },   
   { x: 34, y: 0, team: 1 },  
 
   // Team 2 (Red) Throne & Forts within walls
@@ -68,6 +76,50 @@ export const STRONGHOLD_OWNERS = [
   { x: 18, y: 19, team: 3 },
 ];
 
+export const FORT_LISTS = [
+// Blue Forts
+  { x: 0, y: 0, units: ["Archer"],
+    slots: ["Archer" ], maxSlots: 2 },
+  { x: 8, y: 1, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 4 },
+  { x: 12, y: 1, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 4 },
+  { x: 16, y: 1, units: ["Cleric", "Archer"],
+    slots: ["Cleric", "Archer"], maxSlots: 2 },
+  { x: 18, y: 1, units: ["Cleric", "Archer"],
+	slots: ["Archer", "Cleric"], maxSlots: 2 },
+  { x: 22, y: 1, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 4 },
+  { x: 26, y: 1, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 4 },
+  { x: 34, y: 0, units: ["Archer"],
+	slots: ["Archer" ], maxSlots: 2 },
+    
+// Red Forts
+  { x: 15, y: 26, units: ["Recruit", "Trainee", "Journeyman"],
+    slots: ["Trainee", "Recruit", "Journeyman" ], maxSlots: 3 },
+  { x: 19, y: 26, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 3 },
+  { x: 14, y: 27, units: ["WyvernRider", "PegasusKnight"],
+	slots: ["WyvernRider", "PegasusKnight"], maxSlots: 2 },
+  { x: 16, y: 27, units: ["Pupil", "Cleric"],
+    slots: ["Pupil", "Cleric"], maxSlots: 3 },
+  { x: 18, y: 27, units: ["Cleric", "Pupil"],
+	slots: ["Cleric", "Pupil"], maxSlots: 3 },
+  { x: 20, y: 27, units: ["PegasusKnight", "WyvernRider"],
+	slots: ["PegasusKnight", "WyvernRider"], maxSlots: 2 },
+  { x: 15, y: 28, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Journeyman", "Trainee" ], maxSlots: 3 },
+  { x: 19, y: 28, units: ["Recruit", "Trainee", "Journeyman"],
+	slots: ["Recruit", "Trainee", "Journeyman" ], maxSlots: 3 },
+    
+// Green Forts
+  { x: 0, y: 23, units: ["Initiate", "Revenant", "Bonewalker"],
+	slots: ["Initiate", "Revenant", "Bonewalker"], maxSlots: 4 },
+  { x: 34, y: 23, units: ["Initiate", "Revenant", "Bonewalker"],
+	slots: ["Initiate", "Revenant", "Bonewalker"], maxSlots: 4 },
+];
+
 export const BALLISTAS = [
   { x: 0, y: 11, type: "Ballista" },   // or "Iron Ballista" / "Killer Ballista"
   { x: 16, y: 8, type: "Ballista" },
@@ -76,20 +128,18 @@ export const BALLISTAS = [
 ];
 
 // Starting units:
-// - Lords start on their throne tiles.
-// - Each player's forts have:
-//   - A Pupil and a Journeyman on the adjacent forts (x=9 and x=10).
-//   - A Recruit on one flanking fort (x=11). Cleric on the other (x=8)
 export const STARTING_UNITS = [
   // Team 1 (Blue)
   { x: 17, y: 1, unit: "Lord", team: 1 },
   
   { x: 0, y: 0, unit: "Archer", team: 1 },
   { x: 34, y: 0, unit: "Archer", team: 1 },
-  { x: 10, y: 2, unit: "Recruit", team: 1 },
+  { x: 8, y: 1, unit: "Recruit", team: 1 },
+  { x: 12, y: 1, unit: "Recruit", team: 1 },
   { x: 16, y: 1, unit: "Cleric", team: 1 },
   { x: 18, y: 1, unit: "Archer", team: 1 },
-  { x: 24, y: 2, unit: "Recruit", team: 1 },
+  { x: 22, y: 1, unit: "Recruit", team: 1 },
+  { x: 26, y: 1, unit: "Recruit", team: 1 },
 
   // Team 2 (Red)
   { x: 17, y: 27, unit: "Lord", team: 2 },
@@ -103,10 +153,10 @@ export const STARTING_UNITS = [
   { x: 15, y: 28, unit: "Recruit", team: 2 },
   { x: 19, y: 28, unit: "Recruit", team: 2 },
   
-    // Team 3 (Green), CPU attack
-  { x: 0,  y: 24, unit: "Revenant", team: 3, level: 1, ai: "attack" },
+    // Team 3 (Green), CPU
+  { x: 0,  y: 23, unit: "Initiate", team: 3, level: 3, ai: "attack" },
   { x: 3,  y: 23, unit: "Revenant", team: 3, level: 1, ai: "attack" },
-  { x: 34,  y: 24, unit: "Revenant", team: 3, level: 1, ai: "attack" },
+  { x: 34,  y: 23, unit: "Initiate", team: 3, level: 3, ai: "attack" },
   { x: 31,  y: 23, unit: "Revenant", team: 3, level: 1, ai: "attack" },
   { x: 16,  y: 18, unit: "Revenant", team: 3, level: 1, ai: "attack" },
   { x: 18,  y: 18, unit: "Revenant", team: 3, level: 1, ai: "attack" },
