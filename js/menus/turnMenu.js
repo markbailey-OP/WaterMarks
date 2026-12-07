@@ -16,33 +16,35 @@ import {
   spawnReinforcements,
   setCpuQueues
 } from "../strongholds.js";
-import { 
-  isCpuSide, 
-  runCpuTurn } 
-from "../cpu.js";
-import { 
-  tickSleep, 
-  applyPoison, 
-  decayTempRes 
+import {
+  isCpuSide,
+  runCpuTurn,
+  runBerserkUnits
+} from "../cpu.js";
+import {
+  tickStatuses,
+  applyPoison,
+  decayTempRes
 } from "../status.js";
 import { isGameOver } from "../victory.js";
-import { setViewTeam } from "../fog.js";
-
+import { setViewTeam, decayLights } from "../fog.js";
 
 // ==========================================
 // TURN MANAGEMENT
 // ==========================================
 
 export function endTurn() {
-	if (isGameOver()) return;
+  if (isGameOver()) return;
+
   // Do not end the turn while a unit is selected, a move is
   // waiting for confirmation, or an attack is in progress.
   if (sel.bool || getPendingMove() || getActiveAttack()) return;
 
   tickThrones(side);          // the side that is ending
-  tickSleep(side);            // its sleepers count down
+  tickStatuses(side);         // its sleep, silence and berserk count down
   resetUnitsForNewSide();
   endCurrentSide();
+
   // A human side's vision shows while it moves and stays up through the
   // CPU turns that follow, until the next human side starts.
   if (!isCpuSide(side)) setViewTeam(side);
@@ -51,7 +53,8 @@ export function endTurn() {
   if (isCpuSide(side)) setCpuQueues(side);
   spawnReinforcements(side);  // the side that is starting
   applyPoison(side);          // its poisoned units lose HP
-  decayTempRes(side);         // its Pure Water bonuses drop by 1
+  decayTempRes(side);         // its Pure Water / Barrier bonuses drop by 1
+  decayLights(side);          // its Illuminate lights shrink by 1
 
   document.getElementById("turnCounter").textContent =
     `Turn: ${turn}`;
@@ -61,8 +64,11 @@ export function endTurn() {
 
   updateGoldDisplay();
 
-  // The CPU plays its units, then ends its own turn.
+  // The CPU plays its units, then ends its own turn. On a human side,
+  // berserk units act first, then the player takes over.
   if (isCpuSide(side)) {
     runCpuTurn(side).finally(endTurn);
+  } else {
+    runBerserkUnits(side);
   }
 }

@@ -2,6 +2,7 @@ import { gameGrid } from "../gameState.js";
 import { canUseWeapon, isWeapon } from "../combat.js";
 import { getStatusList, hasStatus, cureScore } from "../status.js";
 import { fogOn, getViewTeam, makeVisionTest } from "../fog.js";
+import { getMovementCost } from "../pathfinding.js";
 
 // ==========================================
 // SHARED RANGE HELPERS
@@ -230,44 +231,180 @@ export function getStaffTiles(unit, origins) {
 }
 
 // ==========================================
-// HEALING STAVES
+// SUPPORT STAVES
 // ==========================================
 
-// A "support" staff heals, cures a status, or inflicts one.
-export function isHealingStaff(staff) {
-  return (
-    staff?.type === "Staff" &&
-    (staff.heal !== undefined || staff.cures === true || staff.inflicts !== undefined)
+// Tweak these.
+export const BARRIER_RES = 7;          // Barrier's Res bonus (drops 1 per phase)
+export const ILLUMINATE_RADIUS = 5;    // Illuminate's light (shrinks 1 per phase)
+export const WARP_RANGE_PER_MAG = 1;   // Warp reaches Mag x this tiles from the caster
+
+// What each staff does. Looked up by name first, so old saves work.
+const STAFF_KINDS = {
+  Heal: "heal", Mend: "heal", Recover: "heal", Physic: "heal",
+  Fortify: "fortify",
+  Latona: "latona",
+  Restore: "restore",
+  Sleep: "status", Silence: "status", Berserk: "status",
+  Nightmare: "area-status",
+  Barrier: "barrier",
+  Hammerne: "hammerne",
+  Warp: "warp",
+  Rescue: "rescue",
+  Illuminate: "illuminate"
+};
+
+const STAFF_STATUS = {
+  Sleep: "sleep", Silence: "silence", Berserk: "berserk", Nightmare: "sleep"
+};
+
+// Kinds the CPU can use without a second choice.
+const CPU_KINDS = new Set([
+  "heal", "fortify", "latona", "restore", "status", "area-status",
+  "barrier", "hammerne"
+]);
+
+export function getStaffKind(staff) {
+  if (staff?.type !== "Staff") return null;
+
+  return STAFF_KINDS[staff.name] ??
+    (staff.inflicts ? "status"
+      : staff.cures ? "restore"
+      : staff.heal !== undefined ? "heal"
+      : null);
+}
+
+export const getStaffStatus = staff =>
+  staff?.inflicts ?? STAFF_STATUS[staff?.name] ?? null;
+
+// Area staves affect every target at once; picking one only confirms.
+export const isAreaStaff = staff =>
+  ["fortify", "latona", "area-status"].includes(getStaffKind(staff));
+
+// Warp and Rescue: pick an ally, then the tile it goes to.
+export const needsDestination = staff =>
+  ["warp", "rescue"].includes(getStaffKind(staff));
+
+// Every staff that works in play (Unlock comes later).
+export const isHealingStaff = staff => getStaffKind(staff) !== null;
+
+export const isCpuStaff = staff => CPU_KINDS.has(getStaffKind(staff));
+
+// Worn weapons and staves Hammerne can restore (never ballistae or consumables).
+export function getRepairableItems(unit) {
+  return (unit?.inventory ?? []).filter(item =>
+    item.type !== "Consumable" &&
+    !isBallistaWeapon(item) &&
+    Number.isFinite(item.uses) &&
+    Number.isFinite(item.maxUses) &&
+    item.uses < item.maxUses
   );
+}
+
+export const getWarpRange = user =>
+  Math.max(1, Math.floor((user.mag ?? 0) * WARP_RANGE_PER_MAG));
+
+// Empty tile this unit could stand on.
+function canLand(unit, x, y) {
+  const tile = gameGrid[y]?.[x];
+
+  if (!tile || tile.unit !== undefined || !tile.traversable) return false;
+
+  const cost = getMovementCost(tile, unit.terrFactor);
+
+  return cost > 0 && Number.isFinite(cost);
+}
+
+// Tiles Warp or Rescue can send `target` to. The caster stands at (ox, oy).
+export function getStaffDestinations(user, staff, target, ox, oy) {
+  const kind = getStaffKind(staff);
+
+  if (!target || (kind !== "warp" && kind !== "rescue")) return [];
+
+  const max = kind === "warp" ? getWarpRange(user) : 1;
+
+  return [...tilesInRange([{ x: ox, y: oy }], 1, max).values()]
+    .filter(({ x, y }) => canLand(target, x, y))
+    .map(({ x, y }) => ({ type: "tile", name: "Tile", x, y }));
 }
 
 // What a use is worth. For healing it is HP restored; for the others it is
 // a score the CPU uses to compare targets.
 export function getHealAmount(user, staff, target) {
-  if (staff.inflicts) return hasStatus(target, staff.inflicts) ? 0 : 20;
-  if (staff.cures) return cureScore(target);
-
   const missing = target.maxHp - target.hp;
 
-  if (staff.heal === "full") return missing;
-
-  return Math.min(missing, (user.mag ?? 0) + staff.heal);
+  switch (getStaffKind(staff)) {
+    case "status":
+    case "area-status":
+      return hasStatus(target, getStaffStatus(staff)) ? 0 : 20;
+    case "restore":
+      return cureScore(target);
+    case "latona":
+      return missing + cureScore(target);
+    case "barrier":
+      return Math.max(0, BARRIER_RES - (target.tempRes ?? 0));
+    case "hammerne":
+      return getRepairableItems(target).length * 10;
+    case "warp":
+    case "rescue":
+    case "illuminate":
+      return 1;
+    default:
+      // Heal, Mend, Physic, Fortify (Mag + 10), Recover (full).
+      if (staff.heal === "full") return missing;
+      return Math.min(missing, (user.mag ?? 0) + (staff.heal ?? 10));
+  }
 }
 
-// Valid targets this staff can reach from (originX, originY): wounded allies,
-// allies with a status (Restore), or enemies without the status (Sleep).
+// Valid targets this staff can reach from (originX, originY). Units for
+// most staves, tiles ({ type: "tile" }) for Illuminate.
 export function getHealTargets(unit, staff, originX, originY) {
-  if (!unit || !staff) return [];
+  const kind = getStaffKind(staff);
 
-  const range = getStaffRange(unit, staff);
+  if (!unit || !kind) return [];
+
+  if (kind === "illuminate") {
+    const range = fogOn() ? getStaffRange(unit, staff) : null;
+
+    if (!range) return [];
+
+    return [...tilesInRange([{ x: originX, y: originY }], range.min, range.max).values()]
+      .map(({ x, y }) => ({ type: "tile", name: "Tile", x, y }));
+  }
+
+  // Latona reaches the whole map.
+  const range = kind === "latona"
+    ? { min: 1, max: Infinity }
+    : getStaffRange(unit, staff);
 
   if (!range) return [];
 
-  const valid = staff.inflicts
-    ? t => t.team !== unit.team && !hasStatus(t, staff.inflicts)
-    : staff.cures
-      ? t => t.team === unit.team && getStatusList(t).length > 0
-      : t => t.team === unit.team && t.hp < t.maxHp;
+  const status = getStaffStatus(staff);
+  const ally = t => t.team === unit.team;
+  const wounded = t => t.hp < t.maxHp;
+  const afflicted = t => getStatusList(t).length > 0;
+  const canSend = t =>
+    getStaffDestinations(unit, staff, t, originX, originY).length > 0;
+
+  const valid = {
+    heal: t => ally(t) && wounded(t),
+    fortify: t => ally(t) && wounded(t),
+    latona: t => ally(t) && (wounded(t) || afflicted(t)),
+    restore: t => ally(t) && afflicted(t),
+    status: t => !ally(t) && !hasStatus(t, status),
+    "area-status": t => !ally(t) && !hasStatus(t, status),
+    barrier: t => ally(t) && (t.tempRes ?? 0) < BARRIER_RES,
+    hammerne: t => ally(t) && getRepairableItems(t).length > 0,
+    warp: t => ally(t) && canSend(t),
+    rescue: (t, distance) => ally(t) && distance > 1 && canSend(t)
+  }[kind];
+
+  if (!valid) return [];
+
+  // Enemies hidden in the fog can't be targeted.
+  const seen = fogOn() && unit.team === getViewTeam()
+    ? makeVisionTest(unit.team)
+    : null;
 
   const targets = [];
 
@@ -275,11 +412,13 @@ export function getHealTargets(unit, staff, originX, originY) {
     for (let x = 0; x < gameGrid[y].length; x++) {
       const target = gameGrid[y][x].unit;
 
-      if (!target || !valid(target)) continue;
+      if (!target) continue;
 
       const distance = Math.abs(x - originX) + Math.abs(y - originY);
 
       if (distance < range.min || distance > range.max) continue;
+      if (seen && !ally(target) && !seen(x, y)) continue;
+      if (!valid(target, distance)) continue;
 
       targets.push({
         type: "unit",
@@ -293,9 +432,9 @@ export function getHealTargets(unit, staff, originX, originY) {
   }
 
   return targets;
-} 
+}
 
-// True if any usable healing staff has a target from (x, y).
+// True if any usable staff has a target from (x, y).
 export function canUseHealingStaff(unit, x, y) {
   return (unit.inventory ?? []).some(staff =>
     isHealingStaff(staff) &&
@@ -308,7 +447,7 @@ export function canUseHealingStaff(unit, x, y) {
 // ATTACK TARGET DETECTION
 // ==========================================
 
-export function findAttackTargets(unit, x, y) {
+export function findAttackTargets(unit, x, y, { anyone = false } = {}) {
   const targets = [];
   const seen = fogOn() && unit.team === getViewTeam()
     ? makeVisionTest(unit.team)
@@ -319,7 +458,11 @@ export function findAttackTargets(unit, x, y) {
       const tile = gameGrid[ty][tx];
       let target = null;
 
-      if (tile.unit && tile.unit.team !== unit.team) {
+      if (
+        tile.unit &&
+        tile.unit !== unit &&
+        (anyone || tile.unit.team !== unit.team)
+      ) {
         if (seen && !seen(tx, ty)) continue;
 
         target = {

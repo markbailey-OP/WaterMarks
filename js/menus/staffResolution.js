@@ -1,5 +1,6 @@
+import { gameGrid, getUnitPosition } from "../gameState.js";
 import { awardClassExp, awardWeaponExp, getStaffExp } from "../exp.js";
-import { consumeWeaponUse } from "../inventory.js";
+import { consumeWeaponUse, exitBallista } from "../inventory.js";
 import { sleep } from "../utils.js";
 import {
   BATTLE_TIMING,
@@ -9,12 +10,25 @@ import {
   orderTeams
 } from "./combatAnimation.js";
 import { animateExpAward } from "./levelUpMenu.js";
-import { getHealAmount } from "./targeting.js";
+import {
+  getStaffKind,
+  getStaffStatus,
+  getHealTargets,
+  getHealAmount,
+  getRepairableItems,
+  BARRIER_RES,
+  ILLUMINATE_RADIUS
+} from "./targeting.js";
 import { recordUnitProgress } from "../strongholds.js";
 import { rollPromotionShop } from "../cpu.js";
 import { setAlert } from "../gameArea.js";
 import { animMs } from "../settings.js";
-import { applyStatus, cureStatus, statusAlert } from "../status.js";
+import {
+  applyStatus,
+  cureStatus,
+  addTempRes,
+  statusAlert
+} from "../status.js";
 
 // Spends a use and awards weapon and class EXP.
 async function finishStaffUse(user, staff) {
@@ -32,41 +46,170 @@ async function finishStaffUse(user, staff) {
   await animateExpAward(user, result, startingExp);
 }
 
-// Restore (cures every status) and Sleep-type staves (inflict one).
-async function useStatusStaff(user, staff, target) {
-  createBattleStatus(user, target);
-  await sleep(BATTLE_TIMING.beforeFirstStrike);
-
-  if (staff.cures) {
-    cureStatus(target);
-    setAlert([{ text: "CURED", unit: target, color: "#7fffa0" }]);
-  } else {
-    applyStatus(target, staff.inflicts);
-    setAlert([{ ...statusAlert(staff.inflicts), unit: target }]);
-  }
-
-  await sleep(animMs(700));
+async function flashAlert(alerts, ms = 700) {
+  setAlert(alerts);
+  await sleep(animMs(ms));
   setAlert(null);
-  clearBattleStatus();
-
-  await finishStaffUse(user, staff);
 }
 
-// Heals one ally, cures one, or puts an enemy under a status.
-export async function useHealingStaff(user, staff, target) {
-  if (staff.cures || staff.inflicts) {
-    return useStatusStaff(user, staff, target);
-  }
+// Every unit an area staff reaches from where the user stands.
+function areaTargets(user, staff) {
+  const spot = getUnitPosition(user);
 
-  const amount = getHealAmount(user, staff, target);
+  return spot
+    ? getHealTargets(user, staff, spot.x, spot.y).map(target => target.unit)
+    : [];
+}
 
+// ==========================================
+// EFFECTS
+// ==========================================
+
+async function healUnit(user, target, amount) {
   const [teamOne, teamTwo] = orderTeams(user, target);
 
   createBattleStatus(user, target);
   await sleep(BATTLE_TIMING.beforeFirstStrike);
-  await animateHpChange(target, amount, teamOne, teamTwo);
+
+  if (amount > 0) await animateHpChange(target, amount, teamOne, teamTwo);
+
   await sleep(BATTLE_TIMING.resultPause);
   clearBattleStatus();
+}
+
+// Fortify heals everyone in range; Latona also cures, on the whole map.
+async function useAreaHeal(user, staff, latona) {
+  for (const target of areaTargets(user, staff)) {
+    const amount = latona
+      ? target.maxHp - target.hp
+      : getHealAmount(user, staff, target);
+
+    if (latona && target.status) {
+      cureStatus(target);
+      await flashAlert([{ text: "CURED", unit: target, color: "#7fffa0" }], 400);
+    }
+
+    if (amount > 0) await healUnit(user, target, amount);
+  }
+}
+
+// Sleep, Silence, Berserk (one target) and Nightmare (everyone in range).
+async function useStatusStaff(user, staff, targets) {
+  const status = getStaffStatus(staff);
+  const hit = targets.filter(target => target && applyStatus(target, status));
+
+  await sleep(BATTLE_TIMING.beforeFirstStrike);
+
+  if (hit.length > 0) {
+    await flashAlert(hit.map(unit => ({ ...statusAlert(status), unit })));
+  }
+}
+
+async function useRestoreStaff(target) {
+  cureStatus(target);
+  await flashAlert([{ text: "CURED", unit: target, color: "#7fffa0" }]);
+}
+
+async function useBarrierStaff(target) {
+  addTempRes(target, BARRIER_RES);
+  await flashAlert([{ text: `RES +${BARRIER_RES}`, unit: target, color: "#7fd4ff" }]);
+}
+
+// Restores one item to full uses: the chosen one, or (for the CPU) the
+// one worth the most to repair.
+async function useHammerne(target, itemIndex) {
+  const items = getRepairableItems(target);
+  const chosen = target.inventory?.[itemIndex];
+
+  const value = item =>
+    (Number.isFinite(item.worth) ? item.worth : 0) *
+    (item.maxUses - item.uses) / item.maxUses;
+
+  const item = items.includes(chosen)
+    ? chosen
+    : [...items].sort((a, b) => value(b) - value(a))[0];
+
+  if (!item) return;
+
+  item.uses = item.maxUses;
+  await flashAlert([{ text: "REPAIRED", unit: target, color: "#ffd27f" }]);
+}
+
+// Warp and Rescue: the target appears on the chosen tile.
+async function useMoveStaff(target, destination) {
+  const from = getUnitPosition(target);
+  const tile = destination && gameGrid[destination.y]?.[destination.x];
+
+  if (!from || !tile || tile.unit !== undefined) return;
+
+  if (target.inBallista) exitBallista(target, from.x, from.y);
+
+  gameGrid[from.y][from.x].unit = undefined;
+  tile.unit = target;
+
+  await flashAlert([{ text: "WARP", unit: target, color: "#c9a0ff" }], 500);
+}
+
+// Lights a tile for the user's team. It shrinks each of the team's phases.
+async function useIlluminate(user, position) {
+  const tile = position && gameGrid[position.y]?.[position.x];
+
+  if (!tile) return;
+
+  tile.light = { team: user.team, r: ILLUMINATE_RADIUS };
+  await flashAlert([{ text: "LIGHT", unit: user, color: "#fff0a0" }], 500);
+}
+
+// ==========================================
+// ENTRY POINT
+// ==========================================
+
+// `target` is the unit chosen (null for tile and area staves).
+// options: { destination: {x, y} } for Warp / Rescue,
+//          { position: {x, y} } for Illuminate,
+//          { itemIndex } for Hammerne.
+export async function useHealingStaff(user, staff, target, options = {}) {
+  switch (getStaffKind(staff)) {
+    case "status":
+      await useStatusStaff(user, staff, [target]);
+      break;
+
+    case "area-status":
+      await useStatusStaff(user, staff, areaTargets(user, staff));
+      break;
+
+    case "restore":
+      if (target) await useRestoreStaff(target);
+      break;
+
+    case "fortify":
+      await useAreaHeal(user, staff, false);
+      break;
+
+    case "latona":
+      await useAreaHeal(user, staff, true);
+      break;
+
+    case "barrier":
+      if (target) await useBarrierStaff(target);
+      break;
+
+    case "hammerne":
+      if (target) await useHammerne(target, options.itemIndex);
+      break;
+
+    case "warp":
+    case "rescue":
+      if (target) await useMoveStaff(target, options.destination);
+      break;
+
+    case "illuminate":
+      await useIlluminate(user, options.position);
+      break;
+
+    default:
+      if (target) await healUnit(user, target, getHealAmount(user, staff, target));
+  }
 
   await finishStaffUse(user, staff);
 }
