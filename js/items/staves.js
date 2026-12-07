@@ -68,7 +68,7 @@ export class Physic extends Staff {
       uses: 10,
       wExp: 3,
       exp: 50,
-      worth: 3750,
+      worth: 1500,
       effect: "Restores a distant ally's HP by the user's Magic + 10."
     });
   }
@@ -82,8 +82,8 @@ export class Fortify extends Staff {
       uses: 5,
       wExp: 5,
       exp: 70,
-      worth: 8000,
-      effect: "Restores allies' HP within casting range by the user's Magic + 10."
+      worth: 2500,
+      effect: "Restores the HP of every ally in range by the user's Magic + 10."
     });
   }
 }
@@ -96,7 +96,7 @@ export class Restore extends Staff {
       uses: 10,
       wExp: 3,
       exp: 30,
-      worth: 2000,
+      worth: 1200,
       cures: true,
       effect: "Removes an adjacent ally's status condition."
     });
@@ -142,7 +142,7 @@ export class Berserk extends Staff {
       uses: 3,
       wExp: 5,
       exp: 40,
-      worth: 1800,
+      worth: 2000,
       effect: "Causes an enemy to attack nearby units indiscriminately."
     });
   }
@@ -158,7 +158,7 @@ export class Warp extends Staff {
       uses: 1,
       wExp: 7,
       exp: 55,
-      worth: 7500,
+      worth: 5000,
       effect: "Teleports an ally to a traversable map square within the user's Magic-based limit."
     });
   }
@@ -228,7 +228,7 @@ export class Barrier extends Staff {
       uses: 8,
       wExp: 4,
       exp: 25,
-      worth: 2250,
+      worth: 1250,
       effect: "Increases an ally's Resistance by 7; the bonus decreases each turn."
     });
   }

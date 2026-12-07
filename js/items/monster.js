@@ -183,8 +183,8 @@ export class Stone extends Dark {
 export class Nightmare extends Staff {
   constructor() {
     super("Nightmare", {
-      rank: null, range: [1, 3], uses: 1, wExp: 0, exp: 0, worth: null, inflicts: "sleep",
-      effect: "Sends all enemies in range to sleep (not implemented)."
+      rank: null, range: [1, 3], wExp: 0, exp: 0, worth: null, inflicts: "sleep",
+      effect: "Puts every enemy within range to sleep."
     });
   }
 }
