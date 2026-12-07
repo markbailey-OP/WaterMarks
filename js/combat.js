@@ -1,5 +1,5 @@
 import { hasAbility, getClassCritBonus } from "./abilities.js";
-import { hasStatus, STONE_CRIT_BONUS } from "./status.js";
+import { hasStatus, STONE_CRIT_BONUS, SILENCED_TYPES } from "./status.js";
 
 const WEAPON_TRIANGLE = {
   Sword: { Axe: 1, Lance: -1 },
@@ -152,6 +152,14 @@ export function canUseWeapon(unit, weapon) {
         reason: "Unit is manning a ballista."
       };
     }
+  }
+  
+  // Silence: no tomes or staves until it wears off.
+  if (hasStatus(unit, "silence") && SILENCED_TYPES.has(weapon.type)) {
+    return {
+      usable: false,
+      reason: "Unit is silenced."
+    };
   }
 
   if (Number.isFinite(weapon.uses) && weapon.uses <= 0) {

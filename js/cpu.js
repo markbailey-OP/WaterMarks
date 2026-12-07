@@ -9,7 +9,7 @@ import {
 } from "./gameState.js";
 import {
   findAttackTargets,
-  isHealingStaff,
+  isCpuStaff,
   getHealTargets,
   getHealAmount,
   getAttackTiles,
@@ -934,7 +934,7 @@ function getStealPositions(team, danger) {
 
 function getHealStaves(unit) {
   return (unit.inventory ?? []).filter(item =>
-    isHealingStaff(item) && canUseWeapon(unit, item).usable
+    isCpuStaff(item) && canUseWeapon(unit, item).usable
   );
 }
 
@@ -1731,6 +1731,122 @@ async function takeUnitTurn(unit, ctx) {
 }
 
 // ==========================================
+// BERSERK
+// ==========================================
+// A berserk unit acts on its own at the start of its team's phase, human
+// or CPU. Every other unit is a target. The fight with the most expected
+// damage wins; with no fight in reach it walks toward the nearest unit.
+
+function findBerserkAttack(unit, origins) {
+  let best = null;
+
+  for (const origin of origins) {
+    const targets = findAttackTargets(unit, origin.x, origin.y, { anyone: true });
+
+    for (const target of targets) {
+      if (target.type !== "unit") continue;
+
+      for (const weapon of target.weapons) {
+        const preview = buildCombatPreview(
+          { unit, target, destinationX: origin.x, destinationY: origin.y },
+          weapon
+        );
+
+        const score =
+          preview.result.damage * (preview.result.hit / 100) *
+          preview.attackerStrikes;
+
+        if (score <= 0) continue;
+
+        const cost = origin.cost ?? 0;
+
+        if (
+          !best ||
+          score > best.score ||
+          (score === best.score && cost < best.cost)
+        ) {
+          best = { origin, target, weapon, preview, score, cost };
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+function getOtherUnitPositions(unit) {
+  const positions = [];
+
+  forEachTile((tile, x, y) => {
+    if (tile.unit && tile.unit !== unit) positions.push({ x, y });
+  });
+
+  return positions;
+}
+
+async function takeBerserkTurn(unit) {
+  const position = getUnitPosition(unit);
+
+  if (!position) return;
+
+  focus(position);
+  await sleep(STEP_PAUSE);
+
+  const moves = getReachableTiles(position.x, position.y, unit);
+  const origins = [{ x: position.x, y: position.y, cost: 0 }, ...moves];
+  const best = findBerserkAttack(unit, origins);
+
+  if (best) {
+    await executeAttack(unit, position, best);
+    return;
+  }
+
+  const step = chooseAdvance(unit, position, moves, getOtherUnitPositions(unit));
+
+  if (step && (step.x !== position.x || step.y !== position.y)) {
+    moveUnit(unit, position, step);
+    focus(step);
+    await sleep(STEP_PAUSE);
+  }
+}
+
+async function runBerserkPass(team) {
+  for (const unit of getTeamUnits(team)) {
+    if (isGameOver()) break;
+    if (!hasStatus(unit, "berserk") || isImmobile(unit) || unit.hasMoved) continue;
+    if (!getUnitPosition(unit)) continue;
+
+    try {
+      await takeBerserkTurn(unit);
+    } catch (error) {
+      console.error("Berserk unit failed:", error);
+    } finally {
+      if (getUnitPosition(unit)) unit.hasMoved = true;
+    }
+  }
+}
+
+// Human sides: berserk units act before the player gets control.
+export async function runBerserkUnits(team) {
+  const any = getTeamUnits(team).some(unit =>
+    hasStatus(unit, "berserk") && !isImmobile(unit)
+  );
+
+  if (!any) return;
+
+  const lock = pushInputContext(NO_INPUT);
+  setCpuActing(true);
+
+  try {
+    distanceCache.clear();
+    await runBerserkPass(team);
+  } finally {
+    setCpuActing(false);
+    popInputContext(lock);
+  }
+}
+
+// ==========================================
 // FULL CPU TURN
 // ==========================================
 
@@ -1752,6 +1868,9 @@ export async function runCpuTurn(team) {
 
     // Also guarantees a CPU-only game can't spin without yielding.
     await sleep(400);
+    
+    // Berserk units act first, on their own.
+    await runBerserkPass(team);
 
     const ctx = buildContext(team);
 

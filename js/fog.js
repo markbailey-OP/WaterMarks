@@ -61,12 +61,20 @@ export function makeVisionTest(team) {
 
   for (let y = 0; y < gameGrid.length; y++) {
     for (let x = 0; x < gameGrid[y].length; x++) {
-      const unit = gameGrid[y][x]?.unit;
+      const tile = gameGrid[y][x];
+      const unit = tile?.unit;
 
       if (unit && unit.team === team && unit.hp > 0) {
         const spot = getVisionSpot(unit, x, y);
 
         sources.push({ x: spot.x, y: spot.y, r: getVision(unit) });
+      }
+
+      // Illuminate: tile.light = { team, r }. Saved with the tile.
+      const light = tile?.light;
+
+      if (light && light.team === team && light.r > 0) {
+        sources.push({ x, y, r: light.r });
       }
     }
   }
@@ -119,4 +127,17 @@ export function canSeeUnit(unit) {
   lastSpot.set(unit, spot);
 
   return seen(spot.x, spot.y);
+}
+
+// Call when a side's phase STARTS: its Illuminate lights shrink by 1.
+export function decayLights(team) {
+  for (const row of gameGrid) {
+    for (const tile of row) {
+      if (tile?.light?.team !== team) continue;
+
+      tile.light.r -= 1;
+
+      if (tile.light.r <= 0) delete tile.light;
+    }
+  }
 }

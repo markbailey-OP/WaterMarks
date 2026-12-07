@@ -6,30 +6,51 @@ import { showToast } from "./utils.js";
 // ==========================================
 
 export const SLEEP_TURNS = 3;
+export const SILENCE_TURNS = 3;
+export const BERSERK_TURNS = 3;
 export const POISON_FRACTION = 0.2;     // of max HP, at the start of the unit's phase
 export const POISON_CAN_KILL = false;   // false: poison stops at 1 HP
 export const STONE_CRIT_BONUS = 50;     // added to crit chance against a stoned unit
 export const IMMOBILE_CAN_COUNTER = false;
 export const STATUS_CYCLE_MS = 1000;    // how long each status shows when several apply
 
+// Weapon types a silenced unit can't use.
+export const SILENCED_TYPES = new Set(["Anima", "Light", "Dark", "Staff"]);
+
+// Statuses that count down at the end of the unit's own phase.
+const TIMED = {
+  sleep: SLEEP_TURNS,
+  silence: SILENCE_TURNS,
+  berserk: BERSERK_TURNS
+};
+
 // Display order and priority.
-const ORDER = ["stone", "sleep", "poison"];
-const NAMES = { poison: "POISON", sleep: "SLEEP", stone: "STONE" };
+const ORDER = ["stone", "berserk", "sleep", "silence", "poison"];
+
+const NAMES = {
+  poison: "POISON",
+  sleep: "SLEEP",
+  stone: "STONE",
+  silence: "SILENCE",
+  berserk: "BERSERK"
+};
 
 const ALERTS = {
   poison: { text: "POISONED", color: "#c06bff" },
   sleep: { text: "SLEEP", color: "#7fb6ff" },
-  stone: { text: "PETRIFIED", color: "#c8c8c8" }
+  stone: { text: "PETRIFIED", color: "#c8c8c8" },
+  silence: { text: "SILENCED", color: "#e0d060" },
+  berserk: { text: "BERSERK", color: "#ff5a5a" }
 };
 
-// unit.status = { poison: true, sleep: <turns left>, stone: true }
+// unit.status = { poison: true, stone: true, sleep / silence / berserk: <turns left> }
 // It is a plain object on the unit, so saves carry it automatically.
 
 // ==========================================
 // QUERIES
 // ==========================================
 
-// [{ type, label }] in display order. Sleep's label includes its turns.
+// [{ type, label }] in display order. Timed statuses include their turns.
 export function getStatusList(unit) {
   const state = unit?.status;
 
@@ -37,7 +58,7 @@ export function getStatusList(unit) {
 
   return ORDER.filter(type => state[type]).map(type => ({
     type,
-    label: type === "sleep" ? `${NAMES.sleep} ${state.sleep}` : NAMES[type]
+    label: TIMED[type] ? `${NAMES[type]} ${state[type]}` : NAMES[type]
   }));
 }
 
@@ -79,18 +100,18 @@ export const cureScore = unit => getStatusList(unit).length * 20;
 // CHANGING STATUS
 // ==========================================
 
-// Returns true if the unit gained the status (or sleep got longer).
+// Returns true if the unit gained the status (or a timed one got longer).
 export function applyStatus(unit, type) {
   if (!unit || !NAMES[type] || unit.hp <= 0) return false;
 
   unit.status ??= {};
 
-  if (type === "sleep") {
-    const current = unit.status.sleep ?? 0;
+  if (TIMED[type]) {
+    const current = unit.status[type] ?? 0;
 
-    unit.status.sleep = Math.max(current, SLEEP_TURNS);
+    unit.status[type] = Math.max(current, TIMED[type]);
 
-    return current < SLEEP_TURNS;
+    return current < TIMED[type];
   }
 
   if (unit.status[type]) return false;
@@ -124,16 +145,23 @@ function forEachUnit(callback) {
   }
 }
 
-// Call when a side's phase ENDS: its sleepers count down one turn.
-export function tickSleep(team) {
+// Call when a side's phase ENDS: its sleep, silence and berserk count down.
+export function tickStatuses(team) {
   forEachUnit(unit => {
-    if (unit.team !== team || !unit.status?.sleep) return;
+    if (unit.team !== team || !unit.status) return;
 
-    unit.status.sleep -= 1;
+    for (const type of Object.keys(TIMED)) {
+      if (!unit.status?.[type]) continue;
 
-    if (unit.status.sleep <= 0) cureStatus(unit, "sleep");
+      unit.status[type] -= 1;
+
+      if (unit.status[type] <= 0) cureStatus(unit, type);
+    }
   });
 }
+
+// Old name, kept so nothing else breaks.
+export const tickSleep = tickStatuses;
 
 // Call when a side's phase STARTS: its poisoned units lose max HP x 20%.
 export function applyPoison(team) {
@@ -156,7 +184,7 @@ export function applyPoison(team) {
 }
 
 // ==========================================
-// TEMPORARY RESISTANCE (Pure Water)
+// TEMPORARY RESISTANCE (Pure Water, Barrier)
 // ==========================================
 
 // unit.tempRes is a plain number on the unit, so saves carry it automatically.
