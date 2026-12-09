@@ -23,7 +23,7 @@ F	F	#	F	F	#	T	.	L	L	L	L	L	.	.	#	F	F	F	#	.	.	L	L	L	L	L	.	T	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	L	L	L	L	L	.	.	#	#	#	#	#	.	.	L	L	L	L	L	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	~	L	L	L	.	.	.	.	.	.	.	.	.	.	.	L	L	L	.	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	~	.	T	.	.	.	.	T	.	.	.	.	.	.	.	~	T	.	.	.	.	#	F	F	#	F	F
-#	W	#	+	+	#	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	.	.	.	.	.	#	F	F	#	W	#
+#	W	#	F	F	#	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	.	.	.	.	.	#	F	F	#	W	#
 .	.	.	.	.	.	.	.	~	.	.	.	.	.	.	.	.	.	.	.	T	.	.	~	.	.	.	.	.	.	.	.	.	T	.
 .	.	.	.	.	.	.	~	~	.	.	T	.	T	T	.	.	.	T	.	.	.	.	~	.	.	.	T	.	.	.	.	.	.	T
 .	.	T	.	.	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	~	.	.	.	.	.	.	.	.	.	.
@@ -46,7 +46,7 @@ P	P	P	P	P	M	M	.	.	.	T	.	.	.	.	O	.	$	.	O	.	.	.	T	.	.	.	.	M	M	P	P	P	P	P
 
 // Either tile of a 2-tile door sets the owner for the whole door.
 export const DOOR_OWNERS = [
-  { x: 3, y: 12, team: 1 },
+  { x: 12, y: 3, team: 1 },
   { x: 8, y: 3, team: 1 },
   { x: 22, y: 3, team: 1 },
   { x: 26, y: 3, team: 1 }
