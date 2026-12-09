@@ -16,11 +16,11 @@ import { showToast } from "./utils.js";
 
 // Turns a chest stays, and the cooldown after it goes (a map entry's
 // `turns` overrides this).
-export const CHEST_TURNS = 3;
+export const CHEST_TURNS = 5;
 
 // [gold, weight]. Weights are percents.
 export const CHEST_GOLD = [
-  [500, 50], [1000, 10], [1500, 10], [2000, 10], [2500, 10], [3000, 10]
+  [1000, 20], [2000, 20], [3000, 20], [4000, 15], [5000, 15], [6000, 10]
 ];
 
 const PHYSICAL_TYPES = ["Sword", "Lance", "Axe", "Bow"];
