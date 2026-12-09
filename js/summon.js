@@ -3,6 +3,7 @@ import { gameGrid, getUnitPosition } from "./gameState.js";
 import { raiseToLevel } from "./exp.js";
 import { getMovementCost } from "./pathfinding.js";
 import { hasAbility } from "./abilities.js";
+import { canPassDoor } from "./doors.js";
 
 // ==========================================
 // SUMMON
@@ -29,7 +30,7 @@ export function getPhantom(summoner) {
 }
 
 // Empty adjacent tiles a phantom (a flier) could stand on.
-export function getSummonTiles(x, y) {
+export function getSummonTiles(x, y, team = null) {
   const tiles = [];
 
   for (const [dx, dy] of DIRECTIONS) {
@@ -38,6 +39,7 @@ export function getSummonTiles(x, y) {
     const tile = gameGrid[ny]?.[nx];
 
     if (!tile || tile.unit !== undefined || !tile.traversable) continue;
+    if (team != null && !canPassDoor(nx, ny, { team })) continue;
 
     const cost = getMovementCost(tile, "flier");
 
@@ -54,7 +56,7 @@ export function canSummon(unit, x, y) {
   return (
     hasAbility(unit, "summon") &&
     !getPhantom(unit) &&
-    getSummonTiles(x, y).length > 0
+    getSummonTiles(x, y, unit.team).length > 0
   );
 }
 
@@ -66,7 +68,7 @@ export function summonPhantom(summoner, x, y) {
   if (!position) return null;
   if (!hasAbility(summoner, "summon") || getPhantom(summoner)) return null;
 
-  const valid = getSummonTiles(position.x, position.y)
+  const valid = getSummonTiles(position.x, position.y, summoner.team)
     .some(tile => tile.x === x && tile.y === y);
 
   if (!valid) return null;

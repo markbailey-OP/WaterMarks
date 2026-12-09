@@ -2,7 +2,9 @@ import {
   gameGrid,
   selectedAttackTarget,
   getUnitPosition,
-  TEAM_COLORS
+  TEAM_COLORS,
+  sel,
+  gameCursor
 } from "./gameState.js";
 import { TILE_SIZE } from "./map.js";
 import { getActiveAttack } from "./menus/attackState.js";
@@ -26,8 +28,9 @@ import {
 } from "./fog.js";
 
 import { drawTerrainTile } from "./tileset.js";
-import { drawUnitSprite } from "./sprites.js";
+import { drawUnitSprite, getWalkingPoints } from "./sprites.js";
 import { appearsUsed } from "./status.js";
+import { getDoorTiles, isDoor } from "./doors.js";
 
 let battleAnimation = null;
 let battleStatus = null;
@@ -218,8 +221,9 @@ function renderMapLayer() {
         const teamColor = TEAM_COLORS[tile.owner];
 
         // Thrones and Caves show a border; forts show only their number.
-        if (tile.name === "Throne" || 
-             tile.name === "Cave") {
+        if (tile.name === "Throne" ||
+             tile.name === "Cave" ||
+             tile.name === "Door") {
           ctx.strokeStyle = teamColor;
           ctx.lineWidth = 3;
           ctx.strokeRect(
@@ -247,40 +251,8 @@ function renderMapLayer() {
           ctx.fillText(label, labelX, labelY);
         }
       }
-
-     /* // Shop marker
-      if (tile.name === "Shop") {
-        const labelX = x * TILE_SIZE + TILE_SIZE / 2;
-        const labelY = y * TILE_SIZE + TILE_SIZE / 2;
-        ctx.font = "bold 18px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "black";
-        ctx.strokeText("$", labelX, labelY);
-        ctx.fillStyle = "#ffeb3b";
-        ctx.fillText("$", labelX, labelY);
-      } */
     }
   }
-
-  /* // Grid lines.
-  ctx.strokeStyle = "black";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-
-  for (let x = 0; x <= canvasWidth; x += TILE_SIZE) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, canvasHeight);
-  }
-
-  for (let y = 0; y <= canvasHeight; y += TILE_SIZE) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvasWidth, y);
-  }
-
-  ctx.stroke();
-  */
 
   mapDirty = false;
 }
@@ -317,6 +289,65 @@ function drawFog(ctx, seen) {
 
   ctx.fill();
 }
+
+// ==========================================
+// DOORS AND CHESTS (drawn every frame)
+// ==========================================
+
+function drawChestIcon(ctx, x, y) {
+  const s = TILE_SIZE;
+  const px = x * s;
+  const py = y * s;
+
+  ctx.fillStyle = "#7a4a1e";
+  ctx.fillRect(px + 8, py + 12, s - 16, s - 20);
+  ctx.fillStyle = "#e8c34a";
+  ctx.fillRect(px + 8, py + 18, s - 16, 4);
+  ctx.fillRect(px + s / 2 - 3, py + 16, 6, 8);
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px + 8, py + 12, s - 16, s - 20);
+}
+
+// A door shows as Floor while a unit stands in it, while the move arrow
+// crosses it, or while a walk through it is still playing.
+function drawDoorsAndChests(ctx) {
+  const open = new Set();
+  const chests = [];
+
+  const mark = (x, y) => {
+    for (const p of getDoorTiles(x, y)) open.add(`${p.x},${p.y}`);
+  };
+
+  for (let y = 0; y < gameGrid.length; y++) {
+    for (let x = 0; x < gameGrid[y].length; x++) {
+      const tile = gameGrid[y][x];
+
+      if (!tile) continue;
+      if (tile.chest) chests.push({ x, y });
+      if (isDoor(tile) && tile.unit) mark(x, y);
+    }
+  }
+
+  if (sel.bool) {
+    for (const p of gameCursor?.pathCache?.points ?? []) mark(p.x, p.y);
+  }
+
+  for (const p of getWalkingPoints()) mark(p.x, p.y);
+
+  for (const key of open) {
+    const [x, y] = key.split(",").map(Number);
+
+    if (!drawTerrainTile(ctx, "Floor", x, y, TILE_SIZE)) {
+      ctx.fillStyle = "#cccccc";
+      ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    }
+  }
+
+  for (const { x, y } of chests) {
+    if (!drawTerrainTile(ctx, "Chest", x, y, TILE_SIZE)) drawChestIcon(ctx, x, y);
+  }
+} 
 
 export const myGameArea = {
   canvas: null,
@@ -383,6 +414,8 @@ export const myGameArea = {
     if (mapLayer) {
       this.context.drawImage(mapLayer, 0, 0);
     }
+
+    drawDoorsAndChests(this.context);
 
     const seen = currentVision();
 

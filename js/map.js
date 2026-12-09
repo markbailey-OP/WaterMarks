@@ -17,7 +17,8 @@ import {
   Cave,
   Throne,
   ThroneBack,
-  Shop
+  Shop,
+  Door
 } from "./terrain.js";
 
 import { gameGrid } from "./gameState.js";
@@ -29,6 +30,8 @@ export let BALLISTAS = [];
 export let HUMAN_TEAMS = [1, 2];
 export let MAP_RULES = {};
 export let FORT_LISTS = [];
+export let DOOR_OWNERS = [];
+export let CHESTS = [];
 
 function createBallistaItem(name = "Ballista") {
   if (name === "Iron Ballista") return new Items.IronBallista();
@@ -94,13 +97,15 @@ export async function loadMap(id) {
     fog: data.FOG_OF_WAR === true
   };
   FORT_LISTS = Array.isArray(data.FORT_LISTS) ? data.FORT_LISTS : [];
+  DOOR_OWNERS = Array.isArray(data.DOOR_OWNERS) ? data.DOOR_OWNERS : [];
+  CHESTS = Array.isArray(data.CHESTS) ? data.CHESTS : [];
 
   const widths = new Set(MAP_LAYOUT.map(row => row.length));
   if (widths.size > 1) throw new Error(`Map "${entry.name}" has uneven rows.`);
 
   const inside = (x, y) => MAP_LAYOUT[y]?.[x] !== undefined;
-  for (const s of [...STRONGHOLD_OWNERS, ...STARTING_UNITS, 
-                              ...BALLISTAS, ...FORT_LISTS]) {
+    for (const s of [...STRONGHOLD_OWNERS, ...STARTING_UNITS,
+                   ...BALLISTAS, ...FORT_LISTS, ...DOOR_OWNERS, ...CHESTS]) {
     if (!inside(s.x, s.y)) {
       throw new Error(`Map "${entry.name}": (${s.x}, ${s.y}) is outside the map.`);
     }
@@ -128,6 +133,7 @@ export function createTerrain(symbol) {
     case "H": return new Throne();
     case "h": return new ThroneBack();
     case "$": return new Shop();
+    case "+": return new Door();
     default: return new Plain();
   }
 }
@@ -155,5 +161,28 @@ export function buildMap() {
     const tile = gameGrid[entry.y]?.[entry.x];
     if (!tile) continue;
     tile.ballista = createBallistaItem(entry.type || entry.name || "Ballista");
+  }
+  
+  // A listed door tile and the door tile beside it share the owner.
+  for (const { x, y, team } of DOOR_OWNERS) {
+    if (gameGrid[y]?.[x]?.name !== "Door") continue;
+
+    for (const [dx, dy] of [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const tile = gameGrid[y + dy]?.[x + dx];
+
+      if (tile?.name === "Door") tile.owner = team;
+    }
+  }
+
+  for (const entry of CHESTS) {
+    const tile = gameGrid[entry.y]?.[entry.x];
+
+    if (!tile) continue;
+
+    tile.chestSpot = {
+      chance: entry.chance ?? 0,
+      turns: entry.turns ?? null,
+      readyAt: 0
+    };
   }
 }

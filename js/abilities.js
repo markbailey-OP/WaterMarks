@@ -12,8 +12,8 @@ import {
 
 // Class name -> abilities. Add new classes and abilities here.
 const CLASS_ABILITIES = {
-  Thief: ["steal"],
-  Rogue: ["steal", "pass"],
+  Thief: ["steal", "pick"],
+  Rogue: ["steal", "pass", "pick"],
   Assassin: ["pass", "silencer"],
   Summoner: ["summon"],
   Necromancer: ["summon"],

@@ -297,6 +297,7 @@ function getPaletteName(unit) {
 // The unit itself is moved at once by the game logic. This only makes it
 // look like it walks there.
 const walks = new WeakMap();
+const activeWalks = new Set();   // every walk still playing (doors read this)
 let lastWalkEnd = 0;
 
 // from: { x, y }. path: the result of findPath (or null).
@@ -304,20 +305,40 @@ export function startMoveAnimation(unit, from, path) {
   const steps = path?.points ?? [];
   const perTile = animMs(MOVE_MS_PER_TILE);
 
+  if (unit) activeWalks.delete(walks.get(unit));
+
   if (!unit || steps.length === 0 || perTile <= 0) {
     if (unit) walks.delete(unit);
     return;
   }
 
   const start = performance.now();
-
-  walks.set(unit, {
+  const walk = {
     points: [{ x: from.x, y: from.y }, ...steps],
     perTile,
     start
-  });
+  };
+
+  walks.set(unit, walk);
+  activeWalks.add(walk);
 
   lastWalkEnd = Math.max(lastWalkEnd, start + perTile * steps.length);
+}
+
+// Every tile on a walk that is still playing.
+export function getWalkingPoints(now = performance.now()) {
+  const points = [];
+
+  for (const walk of activeWalks) {
+    if (now >= walk.start + walk.perTile * (walk.points.length - 1)) {
+      activeWalks.delete(walk);
+      continue;
+    }
+
+    points.push(...walk.points);
+  }
+
+  return points;
 }
 
 // Resolves once every walk in progress has finished.
@@ -341,6 +362,7 @@ function getWalk(unit, x, y, now) {
 
   if (last.x !== x || last.y !== y || progress >= count) {
     walks.delete(unit);
+    activeWalks.delete(walk);
     return null;
   }
 

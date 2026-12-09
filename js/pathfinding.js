@@ -9,6 +9,11 @@ import {
   moverVision, 
   hiddenFrom 
 } from "./fog.js";
+import { 
+  isDoor, 
+  canPassDoor, 
+  canOpenDoors 
+} from "./doors.js";
 
 // Extra movement cost the CPU pays to plan for destroying an obstacle,
 // since breaking it takes unit actions.
@@ -33,6 +38,14 @@ export function getEnterCost(x, y, unit, breakable = false) {
   const tile = gameGrid[y]?.[x];
 
   if (!tile) return null;
+  
+  // Doors are open to their owners. CPU route planning lets a unit with a
+  // key or a pick count someone else's door as one it can open.
+  if (isDoor(tile) && tile.owner !== unit.team) {
+    return breakable && canOpenDoors(unit)
+      ? getMovementCost(AFTER_WALL, unit.terrFactor) + BREAK_COST
+      : null;
+  }
 
   const normal = tile.traversable ? getMovementCost(tile, unit.terrFactor) : 0;
   let best = validCost(normal) ? normal : Infinity;
@@ -165,6 +178,7 @@ const key = (x, y) => `${x},${y}`;
 // open ground, so the road never bends around something you can't see.
 export function getStepCost(tile, unit, x = -1, y = -1, seen = null) {
   if (!tile.traversable) return null;
+  if (isDoor(tile) && !canPassDoor(x, y, unit)) return null;
 
   if (
     tile.unit !== undefined &&

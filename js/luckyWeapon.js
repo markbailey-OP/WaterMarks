@@ -1,11 +1,13 @@
 import * as Items from "./items/index.js";
 import { canUseWeapon, isWeapon } from "./combat.js";
-import { 
-  getDefaultItemNames, 
-  hasMonsterWeapon, 
-  MAX_INVENTORY, 
-  addItem, equipItem } 
-from "./inventory.js";
+import {
+  getDefaultItemNames,
+  hasMonsterWeapon,
+  MAX_INVENTORY,
+  addItem,
+  equipItem
+} from "./inventory.js";
+import { isHealingStaff } from "./menus/targeting.js";
 
 // ==========================================
 // LUCKY WEAPON SETTINGS (tweak for balance)
@@ -23,13 +25,13 @@ export const LUCKY = {
   // Equip the lucky weapon when it is a weapon (staves are never equipped).
   equip: true,
 
-  // Only staves with a heal value are eligible (others aren't implemented).
-  healingStavesOnly: true,
+  // Only staves that work in play are eligible.
+  workingStavesOnly: true,
 
   // Classes that never roll for a lucky weapon, e.g. ["Lord", "GreatLord"].
   skipClasses: [],
 
-  // Items that can never be lucky weapons.
+  // Items that can never be lucky weapons (or chest items).
   excludedItems: [
     "Ballista", "Iron Ballista", "Killer Ballista",
     "Beacon Bow", "Fiendcleaver", "Shadowkiller", "Bright Lance",
@@ -37,9 +39,7 @@ export const LUCKY = {
   ],
 
   // Order of items inside one rank and weapon type. Earlier items are
-  // rolled first, so they are more likely. The item exports are sorted
-  // alphabetically by the module system, so by default the cheapest come
-  // first (unobtainable items last, then by name).
+  // rolled first, so they are more likely.
   sort: (a, b) =>
     worthOf(a) - worthOf(b) || a.name.localeCompare(b.name)
 };
@@ -77,7 +77,7 @@ function getCatalog() {
     if (!(sample instanceof Items.Item)) continue;
     if (!sample.name || sample.name === "NULL") continue;
     if (sample.type === "Consumable") continue;
-    if (!RANKS.includes(sample.rank)) continue;
+    if (!RANKS.includes(sample.rank)) continue;   // drops monster weapons
     if (!Number.isFinite(sample.uses)) continue;
 
     const key = `${sample.type}|${sample.name}`;
@@ -93,23 +93,29 @@ function getCatalog() {
       rank: sample.rank,
       worth: sample.worth,
       isStaff: sample.type === "Staff",
-      isHealing: sample.heal !== undefined
+      isWorking: isHealingStaff(sample)
     });
   }
 
   return catalog;
 }
 
+function isCandidate(entry) {
+  return (
+    !LUCKY.excludedItems.includes(entry.name) &&
+    !getDefaultItemNames().has(entry.name) &&
+    !(LUCKY.workingStavesOnly && entry.isStaff && !entry.isWorking)
+  );
+}
+
 // ==========================================
-// CANDIDATE LIST
+// CANDIDATE LISTS
 // ==========================================
 
 // The ordered list this unit would roll through: highest rank first,
 // and inside a rank the weapon type the unit is best at first.
 export function getLuckyCandidates(unit) {
   const ranks = unit?.weaponRanks ?? {};
-  const defaults = getDefaultItemNames();
-  const excluded = new Set(LUCKY.excludedItems);
 
   const types = Object.keys(ranks)
     .filter(type => RANKS.includes(ranks[type]))
@@ -121,19 +127,31 @@ export function getLuckyCandidates(unit) {
     for (const type of types) {
       if (RANKS.indexOf(ranks[type]) < r) continue;
 
-      const group = getCatalog()
+      list.push(...getCatalog()
         .filter(entry =>
           entry.type === type &&
           entry.rank === RANKS[r] &&
-          !excluded.has(entry.name) &&
-          !defaults.has(entry.name) &&
-          !(LUCKY.healingStavesOnly && entry.isStaff && !entry.isHealing) &&
+          isCandidate(entry) &&
           canUseWeapon(unit, entry.sample).usable
         )
-        .sort(LUCKY.sort);
-
-      list.push(...group);
+        .sort(LUCKY.sort));
     }
+  }
+
+  return list;
+}
+
+// Every eligible item of one type ("Sword", "Staff"...), highest rank first.
+export function getTypeCandidates(type) {
+  const wanted = String(type).toLowerCase();
+  const list = [];
+
+  for (let r = RANKS.length - 1; r >= 0; r--) {
+    list.push(...getCatalog()
+      .filter(entry =>
+        entry.type === wanted && entry.rank === RANKS[r] && isCandidate(entry)
+      )
+      .sort(LUCKY.sort));
   }
 
   return list;
@@ -143,6 +161,16 @@ export function getLuckyCandidates(unit) {
 // ROLLING
 // ==========================================
 
+// Each item gets its rank's chance in order. First success wins;
+// if every roll fails, the last item is given.
+function rollFromList(list) {
+  for (const entry of list) {
+    if (Math.random() * 100 < (LUCKY.tierChances[entry.rank] ?? 0)) return entry;
+  }
+
+  return list[list.length - 1];
+}
+
 export function getLuckyChance(unit) {
   return Math.max(0, Math.min(100, (unit?.lck ?? 0) * LUCKY.chancePerLuck));
 }
@@ -150,7 +178,7 @@ export function getLuckyChance(unit) {
 // Rolls for a lucky weapon and adds it. Returns the item, or null.
 export function giveLuckyWeapon(unit) {
   if (!LUCKY.enabled || !unit) return null;
-  if (hasMonsterWeapon(unit.className)) return null;   
+  if (hasMonsterWeapon(unit.className)) return null;
   if (LUCKY.skipClasses.includes(unit.className)) return null;
   if ((unit.inventory?.length ?? 0) >= MAX_INVENTORY) return null;
 
@@ -160,17 +188,7 @@ export function giveLuckyWeapon(unit) {
 
   if (list.length === 0) return null;
 
-  // First success wins. If every roll fails, the last item is given.
-  let chosen = list[list.length - 1];
-
-  for (const entry of list) {
-    if (Math.random() * 100 < (LUCKY.tierChances[entry.rank] ?? 0)) {
-      chosen = entry;
-      break;
-    }
-  }
-
-  const item = new chosen.Cls();
+  const item = new (rollFromList(list).Cls)();
 
   addItem(unit, item);
 
@@ -179,4 +197,11 @@ export function giveLuckyWeapon(unit) {
   }
 
   return item;
+}
+
+// A new item of this type from the same roll, or null (chests use this).
+export function rollItemOfType(type) {
+  const list = getTypeCandidates(type);
+
+  return list.length > 0 ? new (rollFromList(list).Cls)() : null;
 }

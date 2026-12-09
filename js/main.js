@@ -81,6 +81,7 @@ import { equipNextAvailableWeapon } from "./inventory.js";
 import { Cursor } from "./cursor.js";
 import { updateTileInfo } from "./tileInfo.js";
 import { setViewTeam } from "./fog.js";
+import { rollChests } from "./chests.js";
 
 
 // Created when a game starts (after the title screen).
@@ -285,6 +286,7 @@ async function startNewGame(mapId, humanTeams = [1]) {
   placeStartingUnits();
 
   setTurnState(1, getFirstTeam());   // first team that has anything on the map
+  rollChests(getFirstTeam());   
   beginPlay();
 }
 

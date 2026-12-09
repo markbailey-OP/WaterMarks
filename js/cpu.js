@@ -95,6 +95,16 @@ import { useHealingStaff } from "./menus/staffResolution.js";
 import { resolveSteal } from "./menus/stealResolution.js";
 import { isGameOver } from "./victory.js";
 import { currentVision } from "./fog.js";
+import { 
+  canOpenDoors, 
+  getAdjacentLockedDoors, 
+  openDoorBy 
+} from "./doors.js";
+import { 
+  canOpenChestAt, 
+  openChestBy, 
+  grantChestItems 
+} from "./chests.js";
 
 // Every pause in this file follows the CPU step speed.
 const sleep = async ms => {
@@ -547,7 +557,9 @@ async function executeAttack(unit, from, best) {
 const distanceCache = new Map();
 
 function getCachedMap(unit, objective) {
-  const cacheKey = `${unit.terrFactor}|${objective.x},${objective.y}`;
+  const cacheKey =
+    `${unit.terrFactor}|${unit.team}|${canOpenDoors(unit) ? 1 : 0}|` +
+    `${objective.x},${objective.y}`;
 
   if (!distanceCache.has(cacheKey)) {
     distanceCache.set(
@@ -1507,6 +1519,53 @@ function pickTerrainWeapon(unit, weapons) {
   )[0];
 }
 
+// A locked door beside `spot` that the shortest route to the goal runs through.
+function findRouteDoor(unit, spot) {
+  if (!canOpenDoors(unit)) return null;
+
+  const goal = getHeading(unit);
+
+  if (!goal) return null;
+
+  const map = getCachedMap(unit, goal);
+  const here = map.get(keyOf(spot.x, spot.y));
+
+  if (here === undefined) return null;
+
+  for (const door of getAdjacentLockedDoors(unit, spot.x, spot.y)) {
+    const there = map.get(keyOf(door.x, door.y));
+    const cost = getEnterCost(door.x, door.y, unit, true);
+
+    if (there !== undefined && cost !== null && here === there + cost) return door;
+  }
+
+  return null;
+}
+
+// The cheapest safe chest tile in reach that this unit can open.
+function findChestOrigin(unit, origins, danger) {
+  let best = null;
+
+  for (const origin of origins) {
+    if (danger.has(keyOf(origin.x, origin.y))) continue;
+    if (!canOpenChestAt(unit, origin.x, origin.y)) continue;
+
+    if (!best || (origin.cost ?? 0) < (best.cost ?? 0)) best = origin;
+  }
+
+  return best;
+}
+
+async function executeChest(unit, from, spot) {
+  moveUnit(unit, from, spot);
+  focus(spot);
+  await sleep(STEP_PAUSE);
+
+  const result = openChestBy(unit, spot.x, spot.y);
+
+  if (result) await grantChestItems(unit, result.items);
+}
+
 function findTerrainBreak(unit, spot) {
   const goal = getHeading(unit);
 
@@ -1632,6 +1691,14 @@ async function takeUnitTurn(unit, ctx) {
     await executeSteal(unit, position, steal);
     return;
   }
+  
+  // 3c. Open a chest in reach (key or pick).
+  const chestSpot = findChestOrigin(unit, origins, danger);
+
+  if (chestSpot) {
+    await executeChest(unit, position, chestSpot);
+    return;
+  }
 
   // 4. Attack the best target available, if the fight is worth it.
   const best = findBestAttack(unit, origins, danger, lordPos);
@@ -1699,6 +1766,24 @@ async function takeUnitTurn(unit, ctx) {
 
   if (digs) {
     const dig = findTerrainBreak(unit, choice ?? position);
+    
+  // Open a locked door on the route (key or pick). A waiting lord doesn't.
+  if (!isLord(unit) || lordMayAdvance(unit, position)) {
+    const spot = choice ?? position;
+    const door = findRouteDoor(unit, spot);
+
+    if (door) {
+      if (spot.x !== position.x || spot.y !== position.y) {
+        moveUnit(unit, position, spot);
+        focus(spot);
+        await sleep(STEP_PAUSE);
+      }
+
+      openDoorBy(unit, spot.x, spot.y, door);
+      distanceCache.clear();   // the map just changed
+      return;
+    }
+  }
 
     if (dig) {
       await executeAttack(unit, position, dig);
