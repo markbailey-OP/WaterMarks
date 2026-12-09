@@ -14,7 +14,7 @@ export const MAP_LAYOUT = `
 O	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	h	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	O
 F	F	F	F	F	F	F	F	O	F	F	F	O	F	F	F	O	H	O	F	F	F	O	F	F	F	O	F	F	F	F	F	F	F	F
 F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	$	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F
-F	F	#	F	F	#	#	#	F	#	#	#	F	#	#	#	F	F	F	#	#	#	F	#	#	#	F	#	#	#	F	F	#	F	F
+F	F	#	F	F	#	#	#	+	#	#	#	+	#	#	#	F	F	F	#	#	#	+	#	#	#	+	#	#	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	.	L	L	L	.	.	.	#	F	F	F	#	.	.	.	L	L	L	.	.	.	#	F	F	#	F	F
@@ -23,7 +23,7 @@ F	F	#	F	F	#	T	.	L	L	L	L	L	.	.	#	F	F	F	#	.	.	L	L	L	L	L	.	T	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	L	L	L	L	L	.	.	#	#	#	#	#	.	.	L	L	L	L	L	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	~	L	L	L	.	.	.	.	.	.	.	.	.	.	.	L	L	L	.	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	~	.	T	.	.	.	.	T	.	.	.	.	.	.	.	~	T	.	.	.	.	#	F	F	#	F	F
-#	W	#	F	F	#	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	.	.	.	.	.	#	F	F	#	W	#
+#	W	#	+	+	#	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	.	.	.	.	.	#	F	F	#	W	#
 .	.	.	.	.	.	.	.	~	.	.	.	.	.	.	.	.	.	.	.	T	.	.	~	.	.	.	.	.	.	.	.	.	T	.
 .	.	.	.	.	.	.	~	~	.	.	T	.	T	T	.	.	.	T	.	.	.	.	~	.	.	.	T	.	.	.	.	.	.	T
 .	.	T	.	.	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	~	.	.	.	.	.	.	.	.	.	.
@@ -41,6 +41,40 @@ P	P	P	P	M	M	M	.	T	.	.	.	.	.	.	O	.	h	.	O	.	.	.	.	.	.	.	.	M	M	M	P	P	P	P
 P	P	P	P	P	M	M	M	.	.	.	T	.	.	O	.	O	H	O	.	O	.	.	.	.	.	.	M	M	M	P	P	P	P	P
 P	P	P	P	P	M	M	.	.	.	T	.	.	.	.	O	.	$	.	O	.	.	.	T	.	.	.	.	M	M	P	P	P	P	P
 `;
+
+// "+" in MAP_LAYOUT is a door: between walls, 1 or 2 tiles long.
+
+// Either tile of a 2-tile door sets the owner for the whole door.
+export const DOOR_OWNERS = [
+  { x: 3, y: 12, team: 1 },
+  { x: 8, y: 3, team: 1 },
+  { x: 22, y: 3, team: 1 },
+  { x: 26, y: 3, team: 1 }
+];
+
+// chance: { team: percent }, { 0: percent } for every team, or a plain number.
+// turns: how long it stays (and the cooldown after). Default 3.
+export const CHESTS = [
+// Blue side Chests
+  { x: 14, y: 1, chance: { 1: 15 }, turns: 4 },
+  { x: 20, y: 1, chance: { 1: 15 }, turns: 4 },
+  { x: 1, y: 11, chance: { 1: 15 } },
+  { x: 33, y: 11, chance: { 1: 15 } },
+//Chests in the field
+  { x: 16, y: 12, chance: { 1: 15, 2: 15 } },
+  { x: 18, y: 12, chance: { 1: 15, 2: 15 } },
+  { x: 3, y: 17, chance: { 1: 15 } },
+  { x: 30, y: 17, chance: { 1: 15 } },
+  { x: 10, y: 19, chance: { 2: 15 } },
+  { x: 24, y: 19, chance: { 2: 15 } },
+  { x: 15, y: 18, chance: { 1: 15, 2: 15 } },
+  { x: 19, y: 18, chance: { 1: 15, 2: 15 } },
+//Red side Chests
+  { x: 15, y: 27, chance: { 2: 15 }, turns: 4 },
+  { x: 19, y: 27, chance: { 2: 15 }, turns: 4},
+  { x: 6, y: 27, chance: { 2: 15 } },
+  { x: 28, y: 27, chance: { 2: 15 } }
+];
 
 export const STRONGHOLD_OWNERS = [
   // Team 1 (Blue) Throne & Forts within walls
