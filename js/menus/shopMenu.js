@@ -41,8 +41,8 @@ import {
   isUnitUnlocked
 } from "../strongholds.js";
 import { getPendingMove } from "./attackState.js";
-import { escapeHtml } from "../utils.js";
 import { isMonster, getWeaponClassLock } from "../combat.js";
+import { escapeHtml, showToast } from "../utils.js";
 
 // ==========================================
 // CONSTANTS
@@ -80,7 +80,7 @@ const PROMOTION_ONLY = new Set([
 ]);
 
 // Don't show certain items in the shop if you can't use them
-const lockAllows = (entry, className) => {
+  const lockAllows = (entry, className) => {
   const lock = getWeaponClassLock(new entry.Cls());
   return !lock || lock.includes(className);
 };
@@ -280,6 +280,8 @@ let pending = null;
 let transacted = false;
 // Set while a brace is placing a free unit at a fort: { onDone }
 let braceMode = null;
+// Set while a chest item is being placed for free: { item, onDone }
+let grantMode = null;
 
 // ==========================================
 // INPUT
@@ -568,7 +570,7 @@ function render(keepSelection = false) {
 	  const item = new pending.entry.Cls();
 	  const list = tile ? getArmory(tile, pending.className) : [];
 	  const kit = tile ? getArmoryItems(tile, pending.className) : [];
-	  const cost = getArmoryCost(item);
+	  const cost = pending.free ? 0 : getArmoryCost(item);
 	
 	  const replaceable = kit.some(old =>
 	    canReplace(old, item) && itemKey(old) !== itemKey(item)
@@ -597,7 +599,7 @@ function render(keepSelection = false) {
 	    `<p class="shop-sub">Replace with ${escapeHtml(item.name)}.</p>` +
 	    kit.map((old, index) => {
 	      const ok = canReplace(old, item) && itemKey(old) !== itemKey(item);
-	      const cost = getArmoryCost(item, old);
+	      const cost = pending.free ? 0 : getArmoryCost(item, old);
 	
 	      return button(
 	        "armory-swap",
@@ -645,6 +647,14 @@ function render(keepSelection = false) {
         button("back", "BACK");
       break;
     }
+    
+    case "grant-skip":
+      title = "CHEST";
+      body =
+        `<p>Leave ${escapeHtml(pending?.entry.name)} behind?</p>` +
+        button("grant-discard", "DISCARD") +
+        button("grant-back", "BACK");
+      break;
 
     case "confirm": {
       const fort = pending?.forts[pending.index];
@@ -798,6 +808,14 @@ case "stat-confirm":
     case "cancel-purchase":
       cancelConfirm();
       break;
+      
+    case "grant-discard":
+      finishGrant(`${pending?.entry.name ?? "The item"} was left behind.`);
+      break;
+
+    case "grant-back":
+      cancelConfirm();
+      break;
  
     case "back":
       goBack();
@@ -845,6 +863,10 @@ function goBack() {
       pending = null;
       setScreen("items");
       break;
+      
+    case "grant-skip":
+      cancelConfirm();
+      return;
 
     case "confirm":
       cancelConfirm();
@@ -940,9 +962,10 @@ function armoryBuy(oldIndex) {
   const old = oldIndex === null
     ? null
     : getArmoryItems(tile, className)[oldIndex];
-  const cost = getArmoryCost(item, old);
+  const cost = pending.free ? 0 : getArmoryCost(item, old);
 
   let result;
+  let ok = false;
 
   if (tile.owner !== team) {
     result = "That fort is no longer yours.";
@@ -960,6 +983,7 @@ function armoryBuy(oldIndex) {
     } else {
       setGold(team, getGold(team) - cost);
       transacted = true;
+      ok = true;
 
       const price = cost > 0 ? `${cost}G` : "free";
 
@@ -967,6 +991,18 @@ function armoryBuy(oldIndex) {
         ? `${className}: ${old.name} replaced by ${item.name} (${price}).`
         : `${item.name} added to ${className} (${price}).`;
     }
+  }
+
+  // A chest item stays on screen until it is placed or discarded.
+  if (grantMode) {
+    if (ok) {
+      pending = null;
+      finishGrant(result);
+    } else {
+      message = result;
+      render(true);
+    }
+    return;
   }
 
   pending = null;
@@ -1191,6 +1227,16 @@ function selectFort() {
 function cancelTargeting() {
   if (braceMode) {
     finishBrace(false);
+    return;
+  }
+  // BACK on the fort cursor while placing a chest item: offer to discard.
+  if (grantMode) {
+    screen = "grant-skip";
+    message = "";
+    selectedIndex = 0;
+    render();
+    showMenu();
+    setInput(menuInput);
     return;
   }
 
@@ -1444,4 +1490,68 @@ export function beginBracePlacement(unit, className, onDone) {
   hideMenu();
   setInput(fortTargetInput);
   gameCursor.moveToTarget(forts[0]);
+}
+
+// ==========================================
+// CHEST ITEMS (free armory placement)
+// ==========================================
+
+function finishGrant(text = null) {
+  const done = grantMode?.onDone;
+
+  grantMode = null;
+  pending = null;
+
+  setInput(null);
+  hideMenu();
+  restoreCursor();
+
+  shopUser = null;
+  userPosition = null;
+
+  if (text) showToast(text);
+
+  done?.();
+}
+
+// Places `item` in a class kit at a fort or throne, like an armory
+// purchase but free. onDone() runs once it is placed or discarded.
+export function grantArmoryItem(unit, item, onDone) {
+  const forts = getArmoryForts(unit.team);
+
+  // No fort or throne: the opener carries it if there is room.
+  if (forts.length === 0) {
+    const kept = (unit.inventory?.length ?? 0) < MAX_INVENTORY;
+
+    if (kept) {
+      addItem(unit, item);
+      equipNextAvailableWeapon(unit);
+    }
+
+    showToast(kept ? `${item.name} went to ${unit.name}.` : `${item.name} was left behind.`);
+    onDone?.();
+    return;
+  }
+
+  shopUser = unit;
+  userPosition = getUnitPosition(unit);
+  transacted = false;
+  grantMode = { item, onDone };
+
+  pending = {
+    kind: "armory",
+    entry: { Cls: item.constructor, name: item.name, type: item.type, price: 0 },
+    forts,
+    index: 0,
+    className: null,
+    free: true
+  };
+
+  screen = "targeting";
+  message = "";
+
+  hideMenu();
+  setInput(fortTargetInput);
+  gameCursor.moveToTarget(forts[0]);
+  showToast(`Choose a fort or throne for ${item.name}.`, 2500);
 }

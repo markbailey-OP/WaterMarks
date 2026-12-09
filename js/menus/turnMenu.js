@@ -28,6 +28,7 @@ import {
 } from "../status.js";
 import { isGameOver } from "../victory.js";
 import { setViewTeam, decayLights } from "../fog.js";
+import { rollChests } from "../chests.js";
 
 // ==========================================
 // TURN MANAGEMENT
@@ -52,6 +53,7 @@ export function endTurn() {
   // CPU forts choose their queue before reinforcements spawn.
   if (isCpuSide(side)) setCpuQueues(side);
   spawnReinforcements(side);  // the side that is starting
+  rollChests(side);           // chests vanish or appear
   applyPoison(side);          // its poisoned units lose HP
   decayTempRes(side);         // its Pure Water / Barrier bonuses drop by 1
   decayLights(side);          // its Illuminate lights shrink by 1

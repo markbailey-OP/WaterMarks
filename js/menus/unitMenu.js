@@ -68,6 +68,8 @@ import { getPromotionOptions } from "../promotion.js";
 import { isWeapon, getEquippedStatBonus } from "../combat.js";
 import { removeUnitFromMap } from "./combatAnimation.js";
 import { MAX_LEVEL } from "../exp.js";
+import { openChestBy, grantChestItems } from "../chests.js";
+import { openDoorBy } from "../doors.js";
 
 // ==========================================
 // THE UNIT MENU
@@ -449,6 +451,31 @@ function handleMenuAction(button) {
       const context = actionContext();
 
       if (context && destroyCave(context.unit)) waitWithUnit();
+      break;
+    }
+    
+    case "chest": {
+      const context = actionContext();
+
+      if (!context) return;
+
+      const result = openChestBy(context.unit, context.x, context.y);
+
+      if (!result) return;
+
+      unitMenuElement().style.display = "none";
+
+      grantChestItems(context.unit, result.items)
+        .finally(() => finishAndClose(context.unit));
+      break;
+    }
+
+    case "door": {
+      const context = actionContext();
+
+      if (context && openDoorBy(context.unit, context.x, context.y)) {
+        waitWithUnit();
+      }
       break;
     }
 

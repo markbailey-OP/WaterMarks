@@ -8,6 +8,8 @@ import { canSteal } from "../abilities.js";
 import { canSummon } from "../summon.js";
 import { getPromotionOptions } from "../promotion.js";
 import { tileHasUsableBallista } from "../inventory.js";
+import { canOpenChestAt } from "../chests.js";
+import { canOpenDoorFrom } from "../doors.js";
 import {
   getCapturableTile,
   getDestroyableCave,
@@ -27,6 +29,8 @@ export const ACTION_LABELS = {
   staff: "STAFF",
   capture: "CAPTURE",
   destroy: "DESTROY",
+  chest: "CHEST",
+  door: "DOOR",
   promote: "PROMOTE",
   shop: "SHOP",
   trade: "TRADE",
@@ -55,6 +59,8 @@ export function getActionIds(unit, x, y, { moved = false, canAct = true } = {}) 
     ["staff", canUseHealingStaff(unit, x, y)],
     ["capture", Boolean(getCapturableTile(unit, x, y))],
     ["destroy", Boolean(getDestroyableCave(unit, x, y))],
+    ["chest", canOpenChestAt(unit, x, y)],
+    ["door", canOpenDoorFrom(unit, x, y)],
     ["promote", getPromotionOptions(unit).length > 0],
     ["shop", isShopTile(x, y)],
     ["trade", canTrade(unit, x, y)],

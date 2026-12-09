@@ -3,6 +3,7 @@ import { canUseWeapon, isWeapon } from "../combat.js";
 import { getStatusList, hasStatus, cureScore } from "../status.js";
 import { fogOn, getViewTeam, makeVisionTest } from "../fog.js";
 import { getMovementCost } from "../pathfinding.js";
+import { isDoor, canPassDoor } from "../doors.js";
 
 // ==========================================
 // SHARED RANGE HELPERS
@@ -251,7 +252,8 @@ const STAFF_KINDS = {
   Hammerne: "hammerne",
   Warp: "warp",
   Rescue: "rescue",
-  Illuminate: "illuminate"
+  Illuminate: "illuminate",
+  Unlock: "unlock"
 };
 
 const STAFF_STATUS = {
@@ -309,6 +311,7 @@ function canLand(unit, x, y) {
   const tile = gameGrid[y]?.[x];
 
   if (!tile || tile.unit !== undefined || !tile.traversable) return false;
+  if (!canPassDoor(x, y, unit)) return false;
 
   const cost = getMovementCost(tile, unit.terrFactor);
 
@@ -348,6 +351,7 @@ export function getHealAmount(user, staff, target) {
     case "warp":
     case "rescue":
     case "illuminate":
+    case "unlock":
       return 1;
     default:
       // Heal, Mend, Physic, Fortify (Mag + 10), Recover (full).
@@ -370,6 +374,25 @@ export function getHealTargets(unit, staff, originX, originY) {
 
     return [...tilesInRange([{ x: originX, y: originY }], range.min, range.max).values()]
       .map(({ x, y }) => ({ type: "tile", name: "Tile", x, y }));
+  }
+  
+  // Unlock: a chest, or a door this team doesn't own.
+  if (kind === "unlock") {
+    const range = getStaffRange(unit, staff);
+
+    if (!range) return [];
+
+    return [...tilesInRange([{ x: originX, y: originY }], range.min, range.max).values()]
+      .filter(({ x, y }) => {
+        const tile = gameGrid[y][x];
+        return tile.chest || (isDoor(tile) && tile.owner !== unit.team);
+      })
+      .map(({ x, y }) => ({
+        type: "tile",
+        name: gameGrid[y][x].chest ? "Chest" : "Door",
+        x,
+        y
+      }));
   }
 
   // Latona reaches the whole map.

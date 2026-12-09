@@ -15,6 +15,7 @@ import {
 import { closeUnitMenu } from "./unitMenu.js";
 import { useHealingStaff } from "./staffResolution.js";
 import { finishUnitAction } from "./actions.js";
+import { grantChestItems } from "../chests.js";
 import {
   selectedStaffTarget,
   setSelectedStaffTarget,

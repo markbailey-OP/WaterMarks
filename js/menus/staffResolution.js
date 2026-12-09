@@ -29,6 +29,8 @@ import {
   addTempRes,
   statusAlert
 } from "../status.js";
+import { openChestAt } from "../chests.js";
+import { isDoor, unlockDoor } from "../doors.js";
 
 // Spends a use and awards weapon and class EXP.
 async function finishStaffUse(user, staff) {
@@ -160,15 +162,38 @@ async function useIlluminate(user, position) {
   await flashAlert([{ text: "LIGHT", unit: user, color: "#fff0a0" }], 500);
 }
 
+// Opens a chest (items are placed afterwards) or unlocks a door for good.
+async function useUnlock(user, position) {
+  const tile = position && gameGrid[position.y]?.[position.x];
+
+  if (!tile) return null;
+
+  if (tile.chest) {
+    const result = openChestAt(position.x, position.y, user.team);
+
+    await flashAlert([{ text: "OPENED", unit: user, color: "#ffd27f" }], 500);
+    return result;
+  }
+
+  if (isDoor(tile)) {
+    unlockDoor(position.x, position.y);
+    await flashAlert([{ text: "UNLOCKED", unit: user, color: "#ffd27f" }], 500);
+  }
+
+  return null;
+}
 // ==========================================
 // ENTRY POINT
 // ==========================================
 
 // `target` is the unit chosen (null for tile and area staves).
 // options: { destination: {x, y} } for Warp / Rescue,
-//          { position: {x, y} } for Illuminate,
+//          { position: {x, y} } for Illuminate and Unlock,
 //          { itemIndex } for Hammerne.
+// Returns { gold, items } when Unlock opened a chest, else null.
 export async function useHealingStaff(user, staff, target, options = {}) {
+  let result = null;
+
   switch (getStaffKind(staff)) {
     case "status":
       await useStatusStaff(user, staff, [target]);
@@ -207,9 +232,15 @@ export async function useHealingStaff(user, staff, target, options = {}) {
       await useIlluminate(user, options.position);
       break;
 
+    case "unlock":
+      result = await useUnlock(user, options.position);
+      break;
+
     default:
       if (target) await healUnit(user, target, getHealAmount(user, staff, target));
   }
 
   await finishStaffUse(user, staff);
+
+  return result;
 }

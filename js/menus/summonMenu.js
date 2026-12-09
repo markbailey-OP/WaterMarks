@@ -68,7 +68,7 @@ const handlers = {
 // (the unit's action is over); done(false) means nothing happened.
 // done is always called, including when the menu can't open.
 export function openSummon(unit, x, y, done = null) {
-  tiles = getSummonTiles(x, y);
+  tiles = getSummonTiles(x, y, unit.team);
 
   if (tiles.length === 0) {
     showToast("No room to summon.");
