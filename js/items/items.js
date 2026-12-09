@@ -275,8 +275,8 @@ export class ChestKey extends Consumable {
   constructor() {
     super("Chest Key", {
       uses: 1,
-      worth: "N/A",
-      effect: "Opens a chest."
+      worth: 1000,
+      effect: "Opens a chest. Used up."
     });
   }
 }
@@ -285,8 +285,8 @@ export class DoorKey extends Consumable {
   constructor() {
     super("Door Key", {
       uses: 1,
-      worth: "N/A",
-      effect: "Opens a door."
+      worth: 500,
+      effect: "Opens an adjacent door for good. Used up."
     });
   }
 }
