@@ -21,7 +21,7 @@ export class Heal extends Staff {
       rank: "E",
       range: 1,
       uses: 20,
-      wExp: 2,
+      wExp: 1,
       exp: 11,
       worth: 600,
       effect: "Restores an adjacent ally's HP by the user's Magic + 10."
@@ -36,7 +36,7 @@ export class Mend extends Staff {
       rank: "D",
       range: 1,
       uses: 15,
-      wExp: 3,
+      wExp: 2,
       exp: 30,
       worth: 1000,
       effect: "Restores an adjacent ally's HP by the user's Magic + 20."
@@ -51,7 +51,7 @@ export class Recover extends Staff {
       rank: "C",
       range: 1,
       uses: 8,
-      wExp: 3,
+      wExp: 2,
       exp: 50,
       worth: 2250,
       effect: "Fully restores an adjacent ally's HP."
@@ -66,7 +66,7 @@ export class Physic extends Staff {
       rank: "B",
       range: "1~Mag/2",
       uses: 10,
-      wExp: 3,
+      wExp: 2,
       exp: 50,
       worth: 1500,
       effect: "Restores a distant ally's HP by the user's Magic + 10."
@@ -80,7 +80,7 @@ export class Fortify extends Staff {
       rank: "A",
       range: "1~Mag/2",
       uses: 5,
-      wExp: 5,
+      wExp: 3,
       exp: 70,
       worth: 2500,
       effect: "Restores the HP of every ally in range by the user's Magic + 10."
@@ -94,7 +94,7 @@ export class Restore extends Staff {
       rank: "C",
       range: 1,
       uses: 10,
-      wExp: 3,
+      wExp: 1,
       exp: 30,
       worth: 1200,
       cures: true,
@@ -111,7 +111,7 @@ export class Silence extends Staff {
       rank: "B",
       range: "1~Mag/2",
       uses: 3,
-      wExp: 5,
+      wExp: 3,
       exp: 30,
       worth: 1200,
       effect: "Silences an enemy, preventing them from using magic or staves."
@@ -125,7 +125,7 @@ export class Sleep extends Staff {
       rank: "B",
       range: "1~Mag/2",
       uses: 3,
-      wExp: 5,
+      wExp: 3,
       exp: 40,
       worth: 1500,
       inflicts: "sleep",
@@ -140,7 +140,7 @@ export class Berserk extends Staff {
       rank: "B",
       range: "1~Mag/2",
       uses: 3,
-      wExp: 5,
+      wExp: 3,
       exp: 40,
       worth: 2000,
       effect: "Causes an enemy to attack nearby units indiscriminately."
@@ -156,7 +156,7 @@ export class Warp extends Staff {
       rank: "A",
       range: 1,
       uses: 1,
-      wExp: 7,
+      wExp: 3,
       exp: 55,
       worth: 5000,
       effect: "Teleports an ally to a traversable map square within the user's Magic-based limit."
@@ -170,7 +170,7 @@ export class Rescue extends Staff {
       rank: "B",
       range: "1~Mag/2",
       uses: 3,
-      wExp: 7,
+      wExp: 3,
       exp: 50,
       worth: 1800,
       effect: "Brings a distant ally to a space adjacent to the caster."
@@ -184,7 +184,7 @@ export class Illuminate extends Staff {
       rank: "D",
       range: "1~Mag/2",
       uses: 8,
-      wExp: 5,
+      wExp: 2,
       exp: 25,
       worth: 1000,
       effect: "Lights up an area in Fog of War; the effect decreases each turn."
@@ -198,7 +198,7 @@ export class Hammerne extends Staff {
       rank: "C",
       range: 1,
       uses: 3,
-      wExp: 8,
+      wExp: 3,
       exp: 60,
       worth: 1800,
       effect: "Repairs an ally's weapon or staff to full uses."
@@ -212,7 +212,7 @@ export class Unlock extends Staff {
       rank: "D",
       range: [1, 2],
       uses: 3,
-      wExp: 5,
+      wExp: 2,
       exp: 25,
       worth: 1500,
       effect: "Opens a door that would normally require a door key."
@@ -226,7 +226,7 @@ export class Barrier extends Staff {
       rank: "C",
       range: 1,
       uses: 8,
-      wExp: 4,
+      wExp: 2,
       exp: 25,
       worth: 1250,
       effect: "Increases an ally's Resistance by 7; the bonus decreases each turn."
