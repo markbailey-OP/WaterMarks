@@ -120,14 +120,36 @@ function getPanel() {
   panel = document.createElement("div");
   panel.id = "fortsList";
   panel.style.display = "none";
+
+  // Overlay of the canvas, set here so it can't depend on stylesheet order.
+  Object.assign(panel.style, {
+    position: "absolute",
+    top: "10px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: "2500",
+    flexDirection: "column",
+    width: "min(calc(100% - 20px), 520px)",
+    maxHeight: "calc(100% - 20px)",
+    boxSizing: "border-box",
+    overflow: "hidden"
+  });
+
   panel.innerHTML = `
     <h3 class="fl-title"></h3>
     <p class="fl-pager"></p>
     <div class="fl-scroll"></div>
   `;
 
-  // Inside the canvas area, like the units list.
-  (document.getElementById("gameArea") ?? document.body).appendChild(panel);
+  const area = document.getElementById("gameArea") ?? document.body;
+
+  // The panel is placed relative to the game area, so make sure it is a
+  // positioned box.
+  if (getComputedStyle(area).position === "static") {
+    area.style.position = "relative";
+  }
+
+  area.appendChild(panel);
 
   return panel;
 }
