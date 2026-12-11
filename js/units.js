@@ -96,6 +96,7 @@ export const CLASS_DATA = {
     growth: [90, 45, 40, 45, 40, 15, 15],
     caps: { hp: 60, str: 27, skl: 26, spd: 24,
       lck: 30, def: 23, res: 23, move: 15, con: 25 },
+    terrFactor: "mount",
     ranks: { sword: "C", lance: "C" }
   },
 

@@ -128,24 +128,27 @@ export function applyArmory(unit, fort) {
   return true;
 }
 
-// On promotion: the new class starts from its own defaults plus every
-// purchased entry of the old class. The old class keeps its record. Only
-// runs when the new class has no record yet.
+// On promotion: the old class goes back to its default kit, and its
+// purchased entries move to the new class (added to the new class's
+// record, or to its defaults if it has none).
 // If that is more than MAX_INVENTORY entries, the cheapest purchased
-// entries are dropped and refunded (the class defaults are never dropped,
-// so the class always keeps a usable default weapon).
+// entries are dropped and refunded (class defaults are never dropped).
 // Returns { gold, refunded } so the caller can pay the refund.
 export function carryArmory(fort, fromClass, toClass) {
   const result = { gold: 0, refunded: [] };
   const from = fort?.armory?.[fromClass];
 
-  if (!from?.some(entry => entry.bought) || fort.armory[toClass]) {
-    return result;
-  }
+  if (!from) return result;
+
+  delete fort.armory[fromClass];
+
+  const bought = from.filter(entry => entry.bought);
+
+  if (bought.length === 0) return result;
 
   const list = [
-    ...getDefaultEntries(toClass),
-    ...from.filter(entry => entry.bought).map(entry => ({ ...entry }))
+    ...(fort.armory[toClass] ?? getDefaultEntries(toClass)).map(entry => ({ ...entry })),
+    ...bought.map(entry => ({ ...entry }))
   ];
 
   while (list.length > MAX_INVENTORY) {
@@ -176,6 +179,11 @@ export function carryArmory(fort, fromClass, toClass) {
 
   return result;
 }
+
+// The kit as items, without creating a record (for read-only views).
+export const peekArmoryItems = (fort, className) =>
+  (fort?.armory?.[className] ?? getDefaultEntries(className))
+    .map(entry => createItemByKey(entry.cls));
 
 // ==========================================
 // STAT BOOSTERS (live on the fort: fort.statBoosts[className])

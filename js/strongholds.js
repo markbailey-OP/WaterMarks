@@ -735,6 +735,14 @@ function recordInto(tile, unit) {
   return false;
 }
 
+// "(5) 1" when this stronghold recorded a promotion into the class, else "1".
+export function getRecordedLevelLabel(tile, className) {
+  const prior = tile?.promotions?.[className]?.fromLevel;
+  const level = tile?.unitLevels?.[className] ?? 1;
+
+  return prior !== undefined ? `(${prior}) ${level}` : String(level);
+}
+
 export function recordUnitLevel(unit) {
   if (!unit?.home) return false;
 

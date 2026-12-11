@@ -249,7 +249,7 @@ export const halfHp = unit => Math.floor((unit?.hp ?? 0) / 2);
 // --------------------------------------------------
 
 const CAVALRY_CLASSES = new Set(["Cavalier", "Paladin", "GreatKnight", "Troubadour", "MageKnight", 
-   "Valkyrie", "Ranger", "Tarvos", "Maelduin"]);
+   "Valkyrie", "Ranger", "GreatLord", "Tarvos", "Maelduin"]);
 const ARMORED_CLASSES = new Set(["Knight", "General", "GreatKnight"]);
 const FLYING_CLASSES = new Set(["PegasusKnight", "Falcoknight", "WyvernRider", "WyvernLord", "WyvernKnight", 
    "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",]);

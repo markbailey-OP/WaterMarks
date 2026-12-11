@@ -245,3 +245,19 @@ export function getPromotionItemName(className) {
 
   return MASTER_SEAL;
 }
+
+// Every class this unit's class promotes into, ignoring items.
+export const getPromotionClasses = unit =>
+  Object.keys(unit?.promotionGains ?? {})
+    .filter(name => typeof Units[name] === "function");
+
+// Could an item with this name promote the unit right now?
+// Only middle-tier units at promotion level qualify.
+export function canPromoteWith(unit, itemName) {
+  if (!unit || isPromoted(unit) || !requiresPromotionItem(unit)) return false;
+  if ((unit.lvl ?? 1) < PROMOTION_LEVEL) return false;
+  if (getPromotionClasses(unit).length === 0) return false;
+
+  return itemName === MASTER_SEAL ||
+    Boolean(CLASS_ITEMS[itemName]?.includes(unit.className));
+}

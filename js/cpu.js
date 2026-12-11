@@ -118,7 +118,7 @@ export const CPU_SIDES = { 2: "attack", 3: "attack" };
 
 // Attack units head for neutral forts and enemy thrones. Turn this on to
 // have them also go for forts owned by other teams.
-const CAPTURE_ENEMY_FORTS = false;
+const CAPTURE_ENEMY_FORTS = true;
 
 const STEP_PAUSE = 250;
 
@@ -153,7 +153,7 @@ const MONSTER_PROMO_CHANCE = 0.5;
 const KILL_BONUS = 50;         // added to gain for a certain kill
 const STATUS_BONUS = { stone: 60, sleep: 40, poison: 15 };   // gain for a likely infliction
 const DEATH_PENALTY = 60;      // added to loss for a certain death
-const MIN_TRADE = 0.5;         // gain must be at least this x loss
+const MIN_TRADE = 0.25;         // gain must be at least this x loss (default = 0.5)
 const LORD_MIN_TRADE = 1.0;    // lords take only even-or-better fights
 const RISK_WEIGHT = 0.5;       // loss counts this much against the score
 const LORD_GUARD_RADIUS = 6;   // enemies this close to our lord are threats
@@ -166,10 +166,10 @@ const SPAWN_TILE_PENALTY = 0.9; // fighting from a fort blocks spawns
 // ------------------------------------------
 const LEASH = 5;              // escorts stay this close to the lord
 const ESCORT_RADIUS = 5;      // units this close count as the lord's escort
-const ESCORT_MIN = 2;         // escorts needed before the lord advances
-const DESIRED_ESCORTS = 3;    // the first units become escorts
-const ESCORT_SHARE = 0.3;     // chance a later unit becomes one
-const LORD_HOLD_BELOW = 0.5;  // wounded lord waits for a healer
+const ESCORT_MIN = 0;         // escorts needed before the lord advances
+const DESIRED_ESCORTS = 0;    // the first units become escorts
+const ESCORT_SHARE = 0.0;     // chance a later unit becomes one
+const LORD_HOLD_BELOW = 0.25;  // wounded lord waits for a healer
 
 // ------------------------------------------
 // Routes (bridges are waypoints)
