@@ -21,6 +21,7 @@ import {
   getSlots,
   isSlotFilled,
   setSlot,
+  getRecordedLevelLabel,
   MAX_QUEUE
 } from "../strongholds.js";
 import { isCpuSide } from "../cpu.js";
@@ -33,6 +34,7 @@ import {
   cycleSpeed
 } from "../settings.js";
 import { openUnitsList } from "./unitsList.js";
+import { openFortsList } from "./fortsList.js";
 import { getZoomLevel, cycleZoom } from "../camera.js";
 
 // ==========================================
@@ -112,8 +114,12 @@ function showRootMenu() {
 
     ${fortOption}
 
-        <button type="button" data-action="units">
+    <button type="button" data-action="units">
       UNITS
+    </button>
+
+    <button type="button" data-action="forts">
+      FORTS
     </button>
 
     <button type="button" data-action="options">
@@ -225,9 +231,7 @@ function showCaveMenu(keepIndex = false) {
     </p>
 
     ${units.map(name => {
-      const prior = contextFort?.promotions?.[name]?.fromLevel;
-      const level = contextFort?.unitLevels?.[name] ?? 1;
-      const label = prior !== undefined ? `(${prior}) ${level}` : level;
+      const label = getRecordedLevelLabel(contextFort, name);
 
       return `
       <button type="button" data-action="fort-queue"
@@ -275,6 +279,7 @@ function showFortMenu(keepIndex = false) {
       return `
       <button type="button" data-action="fort-slot" data-slot="${index}">
         ${index + 1}: ${escapeHtml(name ?? "EMPTY")}
+        ${name ? `Lv ${escapeHtml(getRecordedLevelLabel(contextFort, name))}` : ""}
         ${state ? `(${state})` : ""}
       </button>`;
     }).join("")}
@@ -297,9 +302,7 @@ function showFortSlotMenu(slot) {
     <h3>SLOT ${slot + 1}</h3>
 
     ${units.map(name => {
-      const prior = contextFort?.promotions?.[name]?.fromLevel;
-      const level = contextFort?.unitLevels?.[name] ?? 1;
-      const label = prior !== undefined ? `(${prior}) ${level}` : level;
+      const label = getRecordedLevelLabel(contextFort, name);
 
       return `
       <button type="button" data-action="fort-set"
@@ -432,6 +435,16 @@ case "check-items": {
 
       closeContextMenu();
       openUnitsList(team, () => openContextMenu(unit));
+      break;
+    }
+    
+    case "forts": {
+      const unit = contextUnit;
+      const team = unit ? unit.team : side;
+      const tile = gameGrid[gameCursor.y]?.[gameCursor.x];
+
+      closeContextMenu();
+      openFortsList(team, () => openContextMenu(unit), tile);
       break;
     }
 

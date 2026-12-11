@@ -14,7 +14,6 @@ import {
   addItem,
   equipNextAvailableWeapon
 } from "../inventory.js";
-import { isPromotionItem } from "../promotion.js";
 import {
   ARMORY_COST_MULTIPLIER,
   getArmoryCost,
@@ -38,11 +37,14 @@ import {
   addPurchasedClassToFort,
   getAvailableUnits,
   getUnitWeight,
-  isUnitUnlocked
+  isUnitUnlocked,
+  promoteUnit
 } from "../strongholds.js";
 import { getPendingMove } from "./attackState.js";
 import { isMonster, getWeaponClassLock } from "../combat.js";
 import { escapeHtml, showToast } from "../utils.js";
+import { isPromotionItem, getPromotionClasses, canPromoteWith } from "../promotion.js";
+import { promotionLayoutHtml, syncPromotionPreview } from "./promotionPreview.js";
 
 // ==========================================
 // CONSTANTS
@@ -324,6 +326,16 @@ const ballistaTargetInput = {
   back: () => cancelTargeting()
 };
 
+// Cycles units that can use the promotion item being bought.
+const promoTargetInput = {
+  up: () => cycleFort(-1),
+  left: () => cycleFort(-1),
+  down: () => cycleFort(1),
+  right: () => cycleFort(1),
+  select: () => selectPromoUnit(),
+  back: () => cancelTargeting()
+};
+
 // ==========================================
 // MENU ELEMENT AND NAVIGATION
 // ==========================================
@@ -399,6 +411,7 @@ function updateHighlight() {
   });
 
   scrollToSelected(buttons[selectedIndex]);
+  syncPromotionPreview(menuElement, pending?.target, buttons[selectedIndex]);
 }
 
 function moveSelection(step) {
@@ -487,7 +500,6 @@ function render(keepSelection = false) {
 	  const stat = category === "Stat";
 	  const promo = category === "Promo";
 	  const factor = stat || promo ? 1 : ARMORY_COST_MULTIPLIER;
-	  const carried = unit.inventory?.length ?? 0;
 	
 	  title = label ? label.toUpperCase() : "ITEMS";
 	
@@ -495,9 +507,9 @@ function render(keepSelection = false) {
 	    (stat
 	      ? `<p class="shop-sub">Boosts a class's future spawns. ` +
 	        `Repeats of the same booster cost more. Base price shown.</p>`
-           : promo
-          ? `<p class="shop-sub">Goes into your inventory ` +
-            `(${carried}/${MAX_INVENTORY}). If full, you choose an item to replace. One use.</p>`
+                     : promo
+          ? `<p class="shop-sub">Pick a unit on the map that can use it. ` +
+            `It promotes right away.</p>`
 	        : `<p class="shop-sub">Adds to a unit's default kit at a fort. ` +
 	          `Cost: ${ARMORY_COST_MULTIPLIER}x worth.</p>`) +
 	    getCategoryItems(category).map((entry, index) =>
@@ -631,20 +643,27 @@ function render(keepSelection = false) {
   break;
 }
 
-    case "promo-replace": {
-      title = "REPLACE ITEM";
+    case "promo-warn":
+      title = "PROMOTE";
       body =
-        `<p class="shop-sub">Inventory full. Replace an item with ` +
-        `${escapeHtml(pending?.entry.name)} (${escapeHtml(pending?.entry.price)}G). ` +
-        `The old item is lost.</p>` +
-        (unit.inventory ?? []).map((old, index) =>
-          button(
-            "promo-swap",
-            `${old.name} (${Number.isFinite(old.uses) ? old.uses : "∞"})`,
-            { data: { index } }
-          )
-        ).join("") +
-        button("back", "BACK");
+        `<p>This will end ${escapeHtml(pending?.target?.className)}'s action. Continue?</p>` +
+        button("promo-yes", "YES") +
+        button("promo-no", "NO");
+      break;
+
+    case "promo-classes": {
+      const target = pending?.target;
+
+      title = "PROMOTE TO";
+      body =
+        `<p class="shop-sub">${escapeHtml(target?.className)}: ` +
+        `${escapeHtml(pending?.entry.name)} (${escapeHtml(pending?.entry.price)}G)</p>` +
+        promotionLayoutHtml(
+          getPromotionClasses(target).map(name =>
+            button("promo-class", name, { data: { class: name } })
+          ).join("") +
+          button("back", "BACK")
+        );
       break;
     }
     
@@ -765,7 +784,7 @@ function handleAction(action, target) {
     case "buy-item": {
 	  const entry = getCategoryItems(category)[Number(target.dataset.index)];
 	
-	  if (category === "Promo") purchasePromo(entry);
+	  if (category === "Promo") startPromoTargeting(entry);
 	  else startArmoryFort(entry);
 	  break;
 	}
@@ -797,8 +816,19 @@ case "stat-confirm":
       startFortSelection(target.dataset.unit);
       break;
       
-    case "promo-swap":
-      replaceWithPromo(Number(target.dataset.index));
+    case "promo-yes":
+      screen = "promo-classes";
+      message = "";
+      selectedIndex = 0;
+      render();
+      break;
+
+    case "promo-no":
+      cancelConfirm();
+      break;
+
+    case "promo-class":
+      promoteWithPurchase(target.dataset.class);
       break;
 
     case "confirm-purchase":
@@ -859,10 +889,10 @@ function goBack() {
   setScreen("armory-units");
   break;
   
-    case "promo-replace":
-      pending = null;
-      setScreen("items");
-      break;
+    case "promo-warn":
+    case "promo-classes":
+      cancelConfirm();
+      return;
       
     case "grant-skip":
       cancelConfirm();
@@ -1013,15 +1043,101 @@ function armoryBuy(oldIndex) {
   render();
 }
 
-// Promotion items skip the armory: base price, straight into the buyer's
-// inventory. With a full inventory the player picks an item to replace.
-function purchasePromo(entry) {
+// Units of this team the item could promote right now. The shopper comes first.
+function getPromoTargets(team, itemName) {
+  const list = [];
+
+  for (let y = 0; y < gameGrid.length; y++) {
+    for (let x = 0; x < gameGrid[y].length; x++) {
+      const unit = gameGrid[y][x]?.unit;
+
+      if (unit && unit.team === team && unit.hp > 0 && canPromoteWith(unit, itemName)) {
+        list.push({ x, y, shopper: unit === shopUser });
+      }
+    }
+  }
+
+  return list.sort((a, b) => b.shopper - a.shopper);
+}
+
+// Promotion item chosen: the cursor cycles units that can use it.
+function startPromoTargeting(entry) {
   if (!entry || !shopUser) return;
 
-  const unit = shopUser;
-  const team = unit.team;
+  if (getGold(shopUser.team) < entry.price) {
+    message = "Not enough gold.";
+    render(true);
+    return;
+  }
 
-  unit.inventory ??= [];
+  const units = getPromoTargets(shopUser.team, entry.name);
+
+  if (units.length === 0) {
+    message = `No unit can use ${entry.name} right now.`;
+    render(true);
+    return;
+  }
+
+  pending = { kind: "promo", entry, forts: units, index: 0, target: null };
+  screen = "targeting";
+
+  hideMenu();
+  setInput(promoTargetInput);
+  gameCursor.moveToTarget(units[0]);
+}
+
+// A unit that hasn't acted gets a warning first (defaults to NO).
+function selectPromoUnit() {
+  if (pending?.kind !== "promo") return;
+
+  const index = pending.forts.findIndex(
+    spot => spot.x === gameCursor.x && spot.y === gameCursor.y
+  );
+
+  if (index === -1) return;
+
+  const spot = pending.forts[index];
+  const unit = gameGrid[spot.y]?.[spot.x]?.unit;
+
+  if (!unit) return;
+
+  pending.index = index;
+  pending.target = unit;
+  message = "";
+
+  if (unit.hasMoved) {
+    screen = "promo-classes";
+    selectedIndex = 0;
+  } else {
+    screen = "promo-warn";
+    selectedIndex = 1;
+  }
+
+  render(true);
+  showMenu();
+  setInput(menuInput);
+}
+
+// Back to the promotion item list with a message.
+function finishPromo(text) {
+  pending = null;
+  restoreCursor();
+
+  setScreen("items");
+  message = text;
+  render();
+  showMenu();
+  setInput(menuInput);
+}
+
+// Buys the item and promotes the chosen unit with it at once.
+function promoteWithPurchase(className) {
+  const entry = pending?.entry;
+  const unit = pending?.target;
+
+  if (pending?.kind !== "promo" || !entry || !unit || !shopUser) return;
+
+  const team = shopUser.team;
 
   if (getGold(team) < entry.price) {
     message = "Not enough gold.";
@@ -1029,53 +1145,40 @@ function purchasePromo(entry) {
     return;
   }
 
-  if (unit.inventory.length >= MAX_INVENTORY) {
-    pending = { kind: "promo", entry };
-    setScreen("promo-replace");
-    render();
+  if (!getUnitPosition(unit) || !canPromoteWith(unit, entry.name)) {
+    finishPromo("That unit can no longer promote.");
+    return;
+  }
+
+  // Only the bought item may be spent: the unit's own promotion items are
+  // set aside during the promotion and given back afterwards. The bought
+  // item never needs a free slot.
+  const item = new entry.Cls();
+  const kept = (unit.inventory ?? []).filter(isPromotionItem);
+
+  unit.inventory = (unit.inventory ?? []).filter(other => !isPromotionItem(other));
+  unit.inventory.push(item);
+
+  const promoted = promoteUnit(unit, className);
+
+  unit.inventory = unit.inventory.filter(other => other !== item).concat(kept);
+
+  if (!promoted) {
+    finishPromo("Can't promote to that class.");
     return;
   }
 
   setGold(team, getGold(team) - entry.price);
-  addItem(unit, new entry.Cls());
-  equipNextAvailableWeapon(unit);
   transacted = true;
 
-  message = `Bought ${entry.name}.`;
-  render(true);
-}
-
-// The replaced item is lost (no refund).
-function replaceWithPromo(index) {
-  const entry = pending?.entry;
-  const unit = shopUser;
-
-  pending = null;
-
-  if (!entry || !unit) return;
-
-  const old = unit.inventory?.[index];
-  const team = unit.team;
-
-  if (!old) {
-    message = "Can't do that.";
-  } else if (getGold(team) < entry.price) {
-    message = "Not enough gold.";
-  } else {
-    setGold(team, getGold(team) - entry.price);
-
-    old.equipped = false;
-    if (unit.equippedWeapon === old) unit.equippedWeapon = null;
-
-    unit.inventory[index] = new entry.Cls();
-    equipNextAvailableWeapon(unit);
-    transacted = true;
-
-    message = `${old.name} replaced by ${entry.name}.`;
+  // The shopper's action ends the way any purchase ends it.
+  if (unit === shopUser) {
+    closeShop();
+    return;
   }
 
-  setScreen("items");
-  render();
+  unit.hasMoved = true;
+  finishPromo(`Promoted to ${unit.className}.`);
 }
 
 function statBuy() {
@@ -1246,7 +1349,7 @@ function cancelTargeting() {
 
   setScreen(
     kind === "ballista" || kind === "reload" ? "ballistae"
-      : kind === "armory" ? "items"
+      : kind === "armory" || kind === "promo" ? "items"
       : "units"
   );
   render();
@@ -1302,7 +1405,9 @@ function cancelConfirm() {
   setInput(
     pending.kind === "ballista" || pending.kind === "reload"
       ? ballistaTargetInput
-      : fortTargetInput
+      : pending.kind === "promo"
+        ? promoTargetInput
+        : fortTargetInput
   );
 }
 
