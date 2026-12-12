@@ -15,7 +15,7 @@ O	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	h	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	O
 F	F	F	F	F	F	F	F	O	F	F	F	O	F	F	F	O	H	O	F	F	F	O	F	F	F	O	F	F	F	F	F	F	F	F
 F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	$	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F	F
 F	F	#	F	F	#	#	#	+	#	#	#	+	#	#	#	F	F	F	#	#	#	+	#	#	#	+	#	#	#	F	F	#	F	F
-F	F	#	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	#	F	F
+F	F	#	F	F	#	C	.	.	.	.	.	.	.	C	#	F	F	F	#	C	.	.	.	.	.	.	.	C	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	F	#	.	.	.	.	.	.	.	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	.	L	L	L	.	.	.	#	F	F	F	#	.	.	.	L	L	L	.	.	.	#	F	F	#	F	F
 F	F	#	F	F	#	.	.	L	L	L	L	L	.	.	#	F	F	F	#	.	.	L	L	L	L	L	.	.	#	F	F	#	F	F
@@ -29,8 +29,8 @@ F	F	#	F	F	#	.	.	~	.	T	.	.	.	.	T	.	.	.	.	.	.	.	~	T	.	.	.	.	#	F	F	#	F	F
 .	.	T	.	.	.	.	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	.	~	~	.	.	.	.	.	.	.	.	.	.
 .	.	.	.	.	.	~	~	.	.	.	.	.	.	.	.	.	.	.	.	.	.	.	T	~	.	.	.	.	.	.	.	.	.	.
 .	.	.	T	~	~	~	.	.	.	.	.	T	.	.	.	.	T	.	.	.	.	.	.	~	.	.	.	.	T	.	.	.	.	.
-~	~	~	~	~	.	.	.	T	.	.	.	.	.	.	.	T	C	T	.	.	.	.	.	~	~	.	.	.	T	T	.	.	.	.
-.	.	.	.	.	T	.	.	.	T	.	.	.	.	.	.	C	C	C	.	.	.	T	.	.	~	.	.	.	.	.	.	.	.	.
+~	~	~	~	~	.	.	.	T	.	.	.	.	.	.	.	T	.	T	.	.	.	.	.	~	~	.	.	.	T	T	.	.	.	.
+.	.	.	.	.	T	.	.	.	T	.	.	.	.	.	.	.	.	.	.	.	.	T	.	.	~	.	.	.	.	.	.	.	.	.
 .	.	.	.	.	.	.	.	T	T	.	.	.	.	.	.	T	T	.	.	.	.	T	.	.	~	~	.	.	.	.	.	.	.	.
 T	.	.	.	.	.	.	.	.	.	.	T	.	.	.	.	.	T	T	.	.	.	T	.	.	.	~	.	.	.	.	.	.	.	T
 M	M	M	M	M	M	.	.	.	.	.	T	T	.	.	.	.	.	.	.	.	.	.	.	.	.	~	T	.	M	M	M	M	M	M
@@ -104,10 +104,10 @@ export const STRONGHOLD_OWNERS = [
   { x: 3,  y: 23, team: 3 },
   { x: 31, y: 23, team: 3 },
   { x: 34, y: 23, team: 3 },
-  { x: 17, y: 18, team: 3 },
-  { x: 16, y: 19, team: 3 },
-  { x: 17, y: 19, team: 3 },
-  { x: 18, y: 19, team: 3 },
+  { x: 6, y: 4, team: 3 },
+  { x: 14, y: 4, team: 3 },
+  { x: 20, y: 4, team: 3 },
+  { x: 28, y: 4, team: 3 },
 ];
 
 export const FORT_LISTS = [
@@ -192,7 +192,8 @@ export const STARTING_UNITS = [
   { x: 3,  y: 23, unit: "Revenant", team: 3, level: 1, ai: "attack" },
   { x: 34,  y: 23, unit: "Initiate", team: 3, level: 3, ai: "attack" },
   { x: 31,  y: 23, unit: "Revenant", team: 3, level: 1, ai: "attack" },
-  { x: 16,  y: 18, unit: "Revenant", team: 3, level: 1, ai: "attack" },
-  { x: 18,  y: 18, unit: "Revenant", team: 3, level: 1, ai: "attack" },
-  { x: 17,  y: 20, unit: "Bonewalker", team: 3, level: 1, ai: "attack" },
+  { x: 6,  y: 4, unit: "Revenant", team: 3, level: 1, ai: "attack" },
+  { x: 28,  y: 4, unit: "Revenant", team: 3, level: 1, ai: "attack" },
+  { x: 14,  y: 4, unit: "Bonewalker", team: 3, level: 1, ai: "attack" },
+  { x: 20,  y: 4, unit: "Bonewalker", team: 3, level: 1, ai: "attack" },
 ];
