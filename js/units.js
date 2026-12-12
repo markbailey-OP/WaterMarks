@@ -78,8 +78,8 @@ export const CLASS_DATA = {
   Lord: {
     code: "LD",
     stat: "str",
-    base: [18, 6, 6, 7, 6, 0, 5, 8],
-    growth: [90, 45, 40, 45, 40, 15, 15],
+    base: [18, 6, 6, 7, 6, 1, 5, 8],
+    growth: [80, 55, 55, 45, 50, 35, 25],
     caps: { hp: 60, str: 27, skl: 26, spd: 24,
       lck: 30, def: 23, res: 23, move: 15, con: 25 },
     ranks: { lance: "D" },
@@ -93,7 +93,7 @@ export const CLASS_DATA = {
     code: "GL",
     stat: "str",
     base: [18, 3, 3, 4, 5, 0, 7, 10],
-    growth: [90, 45, 40, 45, 40, 15, 15],
+    growth: [90, 55, 55, 50, 50, 40, 30],
     caps: { hp: 60, str: 27, skl: 26, spd: 24,
       lck: 30, def: 23, res: 23, move: 15, con: 25 },
     terrFactor: "mount",
@@ -104,10 +104,22 @@ export const CLASS_DATA = {
     code: "DA",
     stat: "str",
     base: [14, 1, 2, 7, 0, 1, 5, 4],
-    growth: [45, 45, 30, 60, 70, 0, 13],
-    caps: { hp: 60, str: 10, skl: 10, spd: 30,
+    growth: [65, 10, 20, 60, 50, 40, 60],
+    ranks: {},
+    promotionGains: {
+      SwordDancer: { hp: 4, str: 3, skl: 2, spd: 1,
+        def: 1, res: 0, con: 4, move: 1 }
+    }
+  },
+  
+  SwordDancer: {
+    code: "SD",
+    stat: "str",
+    base: [22, 6, 10, 13, 10, 5, 6, 8],
+    growth: [85, 45, 30, 70, 70, 40, 60],
+    caps: { hp: 60, str: 20, skl: 23, spd: 30,
       lck: 30, def: 24, res: 26, move: 15, con: 20 },
-    ranks: {}
+    ranks: {sword: "C"}
   },
 
   Soldier: {
@@ -122,7 +134,7 @@ export const CLASS_DATA = {
     code: "CA",
     stat: "str",
     base: [20, 5, 2, 5, 6, 0, 7, 9],
-    growth: [75, 35, 40, 28, 30, 15, 15],
+    growth: [85, 45, 45, 45, 30, 20, 20],
     terrFactor: "mount",
     ranks: { sword: "E", lance: "D" },
     promotionGains: {
@@ -137,7 +149,7 @@ export const CLASS_DATA = {
     code: "PA",
     stat: "str",
     base: [23, 7, 4, 7, 8, 3, 8, 11],
-    growth: [70, 25, 30, 18, 25, 12, 20],
+    growth: [85, 50, 45, 45, 30, 40, 30],
     terrFactor: "mount",
     caps: { hp: 60, str: 25, skl: 26, spd: 24,
       lck: 30, def: 25, res: 25, move: 15, con: 25 },
@@ -148,7 +160,7 @@ export const CLASS_DATA = {
     code: "GK",
     stat: "str",
     base: [21, 8, 4, 6, 11, 3, 6, 13],
-    growth: [70, 30, 20, 15, 20, 21, 20],
+    growth: [90, 55, 40, 30, 30, 50, 30],
     terrFactor: "mount",
     caps: { hp: 60, str: 28, skl: 24, spd: 24,
       lck: 30, def: 29, res: 25, move: 15, con: 25 },
@@ -159,7 +171,7 @@ export const CLASS_DATA = {
     code: "KN",
     stat: "str",
     base: [17, 5, 2, 0, 9, 0, 4, 13],
-    growth: [80, 40, 30, 15, 25, 28, 20],
+    growth: [85, 45, 35, 25, 25, 45, 20],
     terrFactor: "armor",
     ranks: { lance: "D" },
     promotionGains: {
@@ -174,7 +186,7 @@ export const CLASS_DATA = {
     code: "GE",
     stat: "str",
     base: [21, 8, 4, 3, 13, 3, 5, 15],
-    growth: [75, 30, 20, 10, 20, 23, 25],
+    growth: [90, 50, 40, 30, 30, 55, 25],
     terrFactor: "armor",
     caps: { hp: 60, str: 29, skl: 27, spd: 24,
       lck: 30, def: 30, res: 25, move: 15, con: 25 },
@@ -185,7 +197,7 @@ export const CLASS_DATA = {
     code: "ME",
     stat: "str",
     base: [18, 4, 8, 8, 4, 0, 5, 9],
-    growth: [80, 40, 40, 32, 30, 18, 20],
+    growth: [80, 45, 40, 32, 25, 30, 20],
     ranks: { sword: "D" },
     promotionGains: {
       Hero: { hp: 4, str: 1, skl: 2, spd: 2,
@@ -199,7 +211,7 @@ export const CLASS_DATA = {
     code: "HE",
     stat: "str",
     base: [22, 6, 9, 10, 8, 2, 6, 11],
-    growth: [75, 30, 30, 20, 25, 20, 20],
+    growth: [85, 50, 45, 45, 30, 30, 20],
     caps: { hp: 60, str: 25, skl: 30, spd: 26,
       lck: 30, def: 25, res: 22, move: 15, con: 25 },
     ranks: { sword: "C", axe: "D" }
@@ -209,7 +221,7 @@ export const CLASS_DATA = {
     code: "MY",
     stat: "str",
     base: [16, 4, 9, 9, 2, 0, 5, 8],
-    growth: [70, 35, 40, 40, 30, 15, 20],
+    growth: [75, 35, 55, 55, 30, 20, 20],
     ranks: { sword: "D" },
     promotionGains: {
       Swordmaster: { hp: 5, str: 2, skl: 0, spd: 0,
@@ -223,7 +235,7 @@ export const CLASS_DATA = {
     code: "SM",
     stat: "str",
     base: [21, 6, 11, 10, 5, 2, 6, 9],
-    growth: [65, 25, 30, 30, 25, 15, 22],
+    growth: [75, 35, 60, 55, 50, 25, 25],
     caps: { hp: 60, str: 24, skl: 29, spd: 30,
       lck: 30, def: 22, res: 23, move: 15, con: 20 },
     ranks: { sword: "C" }
@@ -233,7 +245,7 @@ export const CLASS_DATA = {
     code: "AS",
     stat: "str",
     base: [16, 3, 1, 9, 2, 0, 6, 8],
-    growth: [50, 5, 45, 40, 40, 10, 20],
+    growth: [70, 30, 55, 65, 50, 25, 20],
     caps: { hp: 60, str: 20, skl: 30, spd: 30,
       lck: 30, def: 20, res: 20, move: 15, con: 20 },
     ranks: { sword: "D" }
@@ -243,7 +255,7 @@ export const CLASS_DATA = {
     code: "TH",
     stat: "str",
     base: [16, 3, 1, 9, 2, 0, 6, 6],
-    growth: [50, 5, 45, 40, 50, 5, 10],
+    growth: [50, 25, 40, 60, 50, 25, 15],
     ranks: { sword: "E" },
     promotionGains: {
       Assassin: { hp: 3, str: 1, skl: 0, spd: 0,
@@ -257,7 +269,7 @@ export const CLASS_DATA = {
     code: "RO",
     stat: "str",
     base: [16, 3, 1, 9, 2, 0, 6, 7],
-    growth: [50, 10, 45, 35, 50, 10, 20],
+    growth: [65, 25, 45, 60, 50, 25, 30],
     caps: { hp: 60, str: 20, skl: 30, spd: 30,
       lck: 30, def: 20, res: 20, move: 15, con: 20 },
     ranks: { sword: "E" }
@@ -267,7 +279,7 @@ export const CLASS_DATA = {
     code: "AR",
     stat: "str",
     base: [18, 4, 3, 3, 3, 0, 5, 7],
-    growth: [70, 35, 40, 32, 35, 15, 15],
+    growth: [50, 45, 50, 45, 35, 20, 20],
     ranks: { bow: "D" },
     promotionGains: {
       Sniper: { hp: 3, str: 1, skl: 2, spd: 2,
@@ -281,7 +293,7 @@ export const CLASS_DATA = {
     code: "SN",
     stat: "str",
     base: [21, 7, 6, 5, 5, 2, 6, 8],
-    growth: [65, 30, 30, 20, 30, 15, 20],
+    growth: [70, 45, 60, 50, 50, 25, 25],
     caps: { hp: 60, str: 25, skl: 30, spd: 28,
       lck: 30, def: 25, res: 23, move: 15, con: 20 },
     ranks: { bow: "C" }
@@ -291,7 +303,7 @@ export const CLASS_DATA = {
     code: "RA",
     stat: "str",
     base: [21, 7, 6, 7, 6, 3, 7, 9],
-    growth: [60, 25, 30, 35, 25, 15, 15],
+    growth: [70, 40, 50, 50, 40, 30, 25],
     terrFactor: "mount",
     caps: { hp: 60, str: 25, skl: 28, spd: 30,
       lck: 30, def: 24, res: 23, move: 15, con: 25 },
@@ -302,7 +314,7 @@ export const CLASS_DATA = {
     code: "WR",
     stat: "str",
     base: [20, 7, 3, 5, 8, 0, 7, 10],
-    growth: [80, 45, 35, 30, 25, 25, 15],
+    growth: [80, 45, 40, 40, 30, 25, 15],
     terrFactor: "flier",
     ranks: { lance: "D" },
     promotionGains: {
@@ -317,7 +329,7 @@ export const CLASS_DATA = {
     code: "WL",
     stat: "str",
     base: [25, 9, 5, 7, 10, 1, 8, 11],
-    growth: [75, 40, 30, 20, 20, 20, 17],
+    growth: [85, 55, 50, 45, 30, 40, 35],
     caps: { hp: 60, str: 27, skl: 25, spd: 23,
       lck: 30, def: 28, res: 22, move: 15, con: 25 },
     terrFactor: "flier",
@@ -328,7 +340,7 @@ export const CLASS_DATA = {
     code: "WK",
     stat: "str",
     base: [20, 7, 7, 8, 7, 1, 8, 10],
-    growth: [65, 35, 30, 30, 25, 15, 17],
+    growth: [80, 40, 55, 55, 50, 25, 25],
     caps: { hp: 60, str: 25, skl: 26, spd: 28,
       lck: 30, def: 24, res: 22, move: 15, con: 25 },
     terrFactor: "flier",
@@ -339,13 +351,13 @@ export const CLASS_DATA = {
     code: "MA",
     stat: "mag",
     base: [16, 1, 2, 3, 3, 3, 5, 5],
-    growth: [55, 55, 40, 35, 20, 5, 30],
+    growth: [50, 45, 30, 30, 30, 15, 35],
     terrFactor: "mage",
     ranks: { anima: "D" },
     promotionGains: {
-      Sage: { hp: 4, mag: 1, skl: 0, spd: 0,
+      Sage: { hp: 4, mag: 1, skl: 1, spd: 0,
         def: 3, res: 3, con: 1, move: 1 },
-      MageKnight: { hp: 4, mag: 2, skl: 0, spd: 0,
+      MageKnight: { hp: 4, mag: 2, skl: 0, spd: 1,
         def: 2, res: 2, con: 2, move: 2 }
     }
   },
@@ -354,9 +366,9 @@ export const CLASS_DATA = {
     code: "SA",
     stat: "mag",
     base: [20, 5, 4, 4, 5, 5, 6, 7],
-    growth: [45, 45, 30, 25, 15, 10, 40],
+    growth: [55, 65, 40, 30, 45, 18, 40],
     terrFactor: "mage",
-    caps: { hp: 60, mag: 28, skl: 30, spd: 26,
+    caps: { hp: 60, mag: 30, skl: 28, spd: 26,
       lck: 30, def: 21, res: 25, move: 15, con: 20 },
     ranks: { anima: "C", staff: "D", light: "D" }
   },
@@ -365,7 +377,7 @@ export const CLASS_DATA = {
     code: "MK",
     stat: "mag",
     base: [20, 4, 3, 5, 5, 5, 7, 8],
-    growth: [45, 40, 30, 40, 30, 10, 40],
+    growth: [70, 50, 30, 40, 40, 20, 40],
     terrFactor: "mount",
     caps: { hp: 60, mag: 24, skl: 26, spd: 25,
       lck: 30, def: 24, res: 25, move: 15, con: 25 },
@@ -376,7 +388,7 @@ export const CLASS_DATA = {
     code: "MO",
     stat: "mag",
     base: [18, 1, 1, 2, 1, 5, 5, 6],
-    growth: [50, 30, 35, 32, 45, 8, 40],
+    growth: [50, 45, 45, 35, 25, 15, 55],
     terrFactor: "mage",
     ranks: { light: "E" },
     promotionGains: {
@@ -391,7 +403,7 @@ export const CLASS_DATA = {
     code: "PR",
     stat: "mag",
     base: [18, 1, 1, 2, 1, 5, 5, 5],
-    growth: [50, 30, 35, 32, 45, 8, 50],
+    growth: [50, 40, 50, 40, 20, 25, 35],
     terrFactor: "mage",
     ranks: { staff: "D" },
     promotionGains: {
@@ -406,7 +418,7 @@ export const CLASS_DATA = {
     code: "CL",
     stat: "mag",
     base: [17, 1, 2, 2, 1, 5, 5, 4],
-    growth: [50, 30, 35, 32, 45, 8, 50],
+    growth: [50, 45, 45, 40, 50, 15, 55],
     terrFactor: "mage",
     ranks: { staff: "D" },
     promotionGains: {
@@ -421,7 +433,7 @@ export const CLASS_DATA = {
     code: "BI",
     stat: "mag",
     base: [21, 4, 4, 4, 3, 8, 6, 7],
-    growth: [45, 35, 25, 22, 40, 8, 40],
+    growth: [75, 45, 50, 40, 60, 20, 60],
     terrFactor: "mage",
     caps: { hp: 60, mag: 25, skl: 26, spd: 24,
       lck: 30, def: 22, res: 30, move: 15, con: 20 },
@@ -432,7 +444,7 @@ export const CLASS_DATA = {
     code: "SH",
     stat: "mag",
     base: [16, 2, 1, 2, 2, 4, 5, 7],
-    growth: [50, 50, 35, 30, 20, 10, 30],
+    growth: [60, 50, 40, 35, 20, 10, 45],
     terrFactor: "mage",
     ranks: { dark: "D" },
     promotionGains: {
@@ -447,7 +459,7 @@ export const CLASS_DATA = {
     code: "MI",
     stat: "mag",
     base: [16, 2, 1, 2, 2, 4, 5, 7],
-    growth: [50, 60, 40, 20, 20, 10, 25],
+    growth: [65, 60, 40, 20, 20, 10, 30],
     terrFactor: "mage",
     ranks: { dark: "D", staff: "E" },
     promotionGains: {
@@ -461,7 +473,7 @@ export const CLASS_DATA = {
     code: "DR",
     stat: "mag",
     base: [19, 6, 3, 4, 4, 6, 6, 8],
-    growth: [45, 55, 30, 25, 20, 10, 35],
+    growth: [70, 60, 45, 30, 30, 20, 55],
     terrFactor: "mage",
     caps: { hp: 60, mag: 29, skl: 26, spd: 26,
       lck: 30, def: 21, res: 28, move: 15, con: 20 },
@@ -472,7 +484,7 @@ export const CLASS_DATA = {
     code: "SU",
     stat: "mag",
     base: [18, 5, 3, 4, 3, 5, 6, 8],
-    growth: [45, 50, 30, 25, 20, 8, 35],
+    growth: [50, 50, 30, 30, 30, 18, 60],
     terrFactor: "mage",
     caps: { hp: 60, mag: 27, skl: 27, spd: 26,
       lck: 30, def: 20, res: 28, move: 15, con: 20 },
@@ -483,7 +495,7 @@ export const CLASS_DATA = {
     code: "TN",
     stat: "str",
     base: [14, 3, 1, 2, 1, 0, 4, 7],
-    growth: [80, 50, 45, 45, 40, 20, 25],
+    growth: [80, 50, 45, 45, 30, 20, 25],
     ranks: { sword: "E" },
     promotionGains: {
       Mercenary: {
@@ -501,7 +513,7 @@ export const CLASS_DATA = {
     code: "RC",
     stat: "str",
     base: [13, 3, 0, 1, 0, 1, 4, 6],
-    growth: [75, 45, 40, 40, 40, 25, 35],
+    growth: [75, 45, 40, 40, 30, 30, 15],
     ranks: { lance: "E" },
     promotionGains: {
       Cavalier: {
@@ -519,7 +531,7 @@ export const CLASS_DATA = {
     code: "PU",
     stat: "mag",
     base: [13, 1, 0, 1, 0, 3, 4, 5],
-    growth: [55, 55, 40, 35, 40, 10, 30],
+    growth: [55, 55, 40, 35, 30, 15, 40],
     terrFactor: "mage",
     ranks: { light: "E" },
     promotionGains: {
@@ -542,7 +554,7 @@ export const CLASS_DATA = {
     code: "IN",
     stat: "mag",
     base: [13, 1, 0, 1, 0, 2, 4, 5],
-    growth: [55, 60, 40, 35, 35, 15, 25],
+    growth: [55, 60, 40, 35, 25, 15, 30],
     terrFactor: "mage",
     ranks: { dark: "E" },
     promotionGains: {
@@ -557,7 +569,7 @@ export const CLASS_DATA = {
     code: "JM",
     stat: "str",
     base: [14, 3, 0, 1, 1, 0, 4, 8],
-    growth: [85, 55, 40, 32, 40, 18, 20],
+    growth: [85, 55, 40, 32, 30, 25, 20],
     terrFactor: "fighter",
     ranks: { axe: "E" },
     promotionGains: {
@@ -572,7 +584,7 @@ export const CLASS_DATA = {
     code: "FI",
     stat: "str",
     base: [20, 5, 2, 4, 2, 0, 5, 11],
-    growth: [85, 55, 35, 30, 15, 15, 15],
+    growth: [80, 65, 40, 20, 25, 25, 15],
     terrFactor: "fighter",
     ranks: { axe: "D" },
     promotionGains: {
@@ -587,7 +599,7 @@ export const CLASS_DATA = {
     code: "WA",
     stat: "str",
     base: [28, 8, 5, 6, 5, 0, 6, 13],
-    growth: [80, 45, 25, 20, 15, 16, 17],
+    growth: [80, 65, 45, 30, 30, 35, 25],
     terrFactor: "fighter",
     caps: { hp: 60, str: 30, skl: 28, spd: 26,
       lck: 30, def: 26, res: 22, move: 15, con: 25 },
@@ -598,7 +610,7 @@ export const CLASS_DATA = {
     code: "BR",
     stat: "str",
     base: [20, 5, 1, 5, 3, 0, 5, 12],
-    growth: [82, 50, 30, 20, 15, 10, 13],
+    growth: [82, 50, 30, 20, 15, 20, 13],
     terrFactor: "fighter",
     ranks: { axe: "D" }
   },
@@ -607,7 +619,7 @@ export const CLASS_DATA = {
     code: "PI",
     stat: "str",
     base: [19, 4, 2, 6, 3, 0, 5, 10],
-    growth: [75, 50, 35, 25, 15, 10, 13],
+    growth: [75, 60, 30, 60, 35, 20, 15],
     terrFactor: "pirate",
     ranks: { axe: "D" },
     promotionGains: {
@@ -622,7 +634,7 @@ export const CLASS_DATA = {
     code: "BE",
     stat: "str",
     base: [24, 7, 6, 7, 6, 0, 6, 13],
-    growth: [75, 50, 35, 25, 15, 10, 13],
+    growth: [85, 75, 35, 40, 40, 30, 25],
     caps: { hp: 60, str: 30, skl: 29, spd: 28,
       lck: 30, def: 23, res: 21, move: 15, con: 25 },
     terrFactor: "pirate",
@@ -633,7 +645,7 @@ export const CLASS_DATA = {
     code: "PK",
     stat: "str",
     base: [14, 4, 5, 5, 3, 2, 7, 5],
-    growth: [65, 35, 40, 40, 35, 12, 35],
+    growth: [65, 35, 55, 50, 40, 20, 30],
     terrFactor: "flier",
     ranks: { lance: "D" },
     promotionGains: {
@@ -644,11 +656,11 @@ export const CLASS_DATA = {
     }
   },
 
-  Falcoknight: {
+  Falconknight: {
     code: "FK",
     stat: "str",
     base: [20, 6, 7, 7, 5, 4, 8, 6],
-    growth: [60, 30, 30, 30, 30, 12, 30],
+    growth: [70, 40, 50, 65, 60, 20, 50],
     caps: { hp: 60, str: 23, skl: 25, spd: 28,
       lck: 30, def: 23, res: 26, move: 15, con: 25 },
     terrFactor: "flier",
@@ -659,7 +671,7 @@ export const CLASS_DATA = {
     code: "TR",
     stat: "mag",
     base: [15, 1, 1, 3, 2, 5, 6, 5],
-    growth: [50, 25, 35, 55, 45, 12, 40],
+    growth: [45, 50, 45, 45, 45, 15, 40],
     terrFactor: "mount",
     ranks: { staff: "D" },
     promotionGains: {
@@ -674,7 +686,7 @@ export const CLASS_DATA = {
     code: "VK",
     stat: "mag",
     base: [19, 4, 3, 5, 4, 8, 7, 6],
-    growth: [45, 35, 25, 45, 40, 10, 40],
+    growth: [55, 55, 55, 45, 40, 20, 55],
     caps: { hp: 60, mag: 25, skl: 24, spd: 25,
       lck: 30, def: 24, res: 28, move: 15, con: 25 },
     terrFactor: "mount",
@@ -685,7 +697,7 @@ export const CLASS_DATA = {
     code: "NE",
     stat: "mag",
     base: [18, 9, 4, 5, 3, 8, 6, 7],
-    growth: [55, 65, 30, 25, 25, 10, 35],
+    growth: [85, 65, 55, 50, 30, 45, 55],
     terrFactor: "mage",
     caps: { hp: 60, mag: 30, skl: 25, spd: 25,
       lck: 30, def: 20, res: 23, move: 15, con: 25 },
@@ -696,8 +708,7 @@ export const CLASS_DATA = {
     code: "PH",
     stat: "str",
     base: [1, 5, 2, 4, 0, 0, 5, 11],
-    growth: [0, 55, 35, 45, 50, 15, 15],
-    terrFactor: "flier",
+    growth: [0, 70, 50, 45, 60, 0, 0],
     caps: { hp: 60, str: 20, skl: 20, spd: 20,
       lck: 30, def: 0, res: 0, move: 15, con: 20 },
     ranks: { sword: "C" }
@@ -707,7 +718,7 @@ export const CLASS_DATA = {
     code: "MK",
     stat: "str",
     base: [20, 0, 0, 2, 1, 1, 6, 25],
-    growth: [95, 40, 30, 20, 25, 0, 10],
+    growth: [130, 90, 85, 65, 30, 150, 30],
     terrFactor: "flier",
     caps: { hp: 60, str: 20, skl: 20, spd: 20,
       lck: 30, def: 20, res: 20, move: 15, con: 25 },
