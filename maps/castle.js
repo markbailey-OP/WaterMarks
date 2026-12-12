@@ -56,24 +56,24 @@ export const DOOR_OWNERS = [
 // turns: how long it stays (and the cooldown after). Default 3.
 export const CHESTS = [
 // Blue side Chests
-  { x: 14, y: 1, chance: { 1: 15 }, turns: 4 },
-  { x: 20, y: 1, chance: { 1: 15 }, turns: 4 },
-  { x: 1, y: 11, chance: { 1: 15 } },
-  { x: 33, y: 11, chance: { 1: 15 } },
+  { x: 14, y: 1, chance: { 1: 5 }, turns: 4, group: "blueSpawn" },
+  { x: 20, y: 1, chance: { 1: 5 }, turns: 4, group: "blueSpawn" },
+  { x: 1, y: 11, chance: { 1: 5 }, group: "blueCastle" },
+  { x: 33, y: 11, chance: { 1: 5 }, group: "blueCastle" },
 //Chests in the field
-  { x: 16, y: 12, chance: { 1: 15, 2: 15 } },
-  { x: 18, y: 12, chance: { 1: 15, 2: 15 } },
-  { x: 3, y: 17, chance: { 1: 15 } },
-  { x: 30, y: 17, chance: { 1: 15 } },
-  { x: 10, y: 19, chance: { 2: 15 } },
-  { x: 24, y: 19, chance: { 2: 15 } },
-  { x: 15, y: 18, chance: { 1: 15, 2: 15 } },
-  { x: 19, y: 18, chance: { 1: 15, 2: 15 } },
+  { x: 16, y: 12, chance: { 1: 5, 2: 5 }, group: "fieldCenter" },
+  { x: 18, y: 12, chance: { 1: 5, 2: 5 }, group: "fieldCenter" },
+  { x: 3, y: 17, chance: { 1: 5 }, group: "riverEdge" },
+  { x: 30, y: 17, chance: { 1: 5 }, group: "riverEdge" },
+  { x: 10, y: 19, chance: { 2: 5 }, group: "fieldEdge" },
+  { x: 24, y: 19, chance: { 2: 5 }, group: "fieldEdge" },
+  { x: 15, y: 18, chance: { 1: 5, 2: 5 }, group: "fieldCenter" },
+  { x: 19, y: 18, chance: { 1: 5, 2: 5 }, group: "fieldCenter" },
 //Red side Chests
-  { x: 15, y: 27, chance: { 2: 15 }, turns: 4 },
-  { x: 19, y: 27, chance: { 2: 15 }, turns: 4},
-  { x: 6, y: 27, chance: { 2: 15 } },
-  { x: 28, y: 27, chance: { 2: 15 } }
+  { x: 15, y: 27, chance: { 2: 5 }, turns: 4, group: "redSpawn" },
+  { x: 19, y: 27, chance: { 2: 5 }, turns: 4, group: "redSpawn" },
+  { x: 6, y: 27, chance: { 2: 5 }, group: "mountain" },
+  { x: 28, y: 27, chance: { 2: 5, group: "mountain" } }
 ];
 
 export const STRONGHOLD_OWNERS = [
