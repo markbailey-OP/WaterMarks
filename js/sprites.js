@@ -93,7 +93,7 @@ EmptyKillerBallista: ["Empty Killer Ballista"],
   Berserker: ["Berserker"],
 
   PegasusKnight: ["Pegasus Knight"],
-  Falcoknight: ["Falcon Knight"],
+  Falconknight: ["Falcon Knight"],
   WyvernRider: ["Wyvern Rider"],
   WyvernLord: ["Wyvern Lord"],
   WyvernKnight: ["Wyvern Knight"],
