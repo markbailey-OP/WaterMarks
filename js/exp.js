@@ -47,13 +47,13 @@ const CLASS_POWER = {
 
 // Promoted classes receive a class bonus.
 const PROMOTED_CLASSES = new Set([
-  "GreatLord", "Paladin", "GreatKnight",
+  "GreatLord", "SwordDancer", "Paladin", "GreatKnight",
   "General", "Hero", "Swordmaster",
   "Assassin", "Rogue", "Sniper",
   "Ranger", "WyvernLord", "WyvernKnight",
   "Sage", "MageKnight", "Bishop",
   "Druid", "Summoner", "Warrior",
-  "Berserker", "Falcoknight", "Valkyrie",
+  "Berserker", "Falconknight", "Valkyrie",
   "Necromancer",
   "ElderBael", "Gwyllgi",
   "Maelduin", "ArchMogall", "Deathgoyle",

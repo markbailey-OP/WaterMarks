@@ -1043,6 +1043,7 @@ function createUnitClass(className, data) {
 export const Lord = createUnitClass("Lord", CLASS_DATA.Lord);
 export const GreatLord = createUnitClass("GreatLord", CLASS_DATA.GreatLord);
 export const Dancer = createUnitClass("Dancer", CLASS_DATA.Dancer);
+export const SwordDancer = createUnitClass("SwordDancer", CLASS_DATA.SwordDancer);
 export const Soldier = createUnitClass("Soldier", CLASS_DATA.Soldier);
 export const Cavalier = createUnitClass("Cavalier", CLASS_DATA.Cavalier);
 export const Paladin = createUnitClass("Paladin", CLASS_DATA.Paladin);
@@ -1084,7 +1085,7 @@ export const Brigand = createUnitClass("Brigand", CLASS_DATA.Brigand);
 export const Pirate = createUnitClass("Pirate", CLASS_DATA.Pirate);
 export const Berserker = createUnitClass("Berserker", CLASS_DATA.Berserker);
 export const PegasusKnight = createUnitClass("PegasusKnight", CLASS_DATA.PegasusKnight);
-export const Falcoknight = createUnitClass("Falcoknight", CLASS_DATA.Falcoknight);
+export const Falconknight = createUnitClass("Falconknight", CLASS_DATA.Falconknight);
 export const Troubadour = createUnitClass("Troubadour", CLASS_DATA.Troubadour);
 export const Valkyrie = createUnitClass("Valkyrie", CLASS_DATA.Valkyrie);
 export const Necromancer = createUnitClass("Necromancer", CLASS_DATA.Necromancer);
