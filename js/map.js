@@ -182,6 +182,7 @@ export function buildMap() {
     tile.chestSpot = {
       chance: entry.chance ?? 0,
       turns: entry.turns ?? null,
+      group: entry.group ?? null,
       readyAt: 0
     };
   }

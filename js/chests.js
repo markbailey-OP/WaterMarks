@@ -30,7 +30,7 @@ const MONSTER_MAGIC_TYPES = ["Dark", "Staff"];
 // ==========================================
 // STATE (lives on the tile, so saves carry it)
 // ==========================================
-// tile.chestSpot = { chance, turns, readyAt }   from the map's CHESTS
+// tile.chestSpot = { chance, turns, group, readyAt }   from the map's CHESTS
 // tile.chest     = { until }                    while a chest is there
 // Times are a phase clock: turn * 10 + side, so "3 turns" ends on the
 // same side's phase three turns later.
@@ -57,34 +57,92 @@ function chanceFor(spot, team) {
   return Number(chance?.[team] ?? chance?.[0] ?? 0) || 0;
 }
 
-// Removes the chest and starts the spot's cooldown.
+const groupOf = spot => spot?.group ?? null;
+
+// Removes the chest and starts the cooldown. Every spot in the same
+// contingency group starts the same cooldown, so the group stays in sync.
 function closeChest(tile) {
   delete tile.chest;
 
-  if (tile.chestSpot) {
-    tile.chestSpot.readyAt = clock() + turnsOf(tile.chestSpot) * 10;
+  const spot = tile.chestSpot;
+
+  if (!spot) return;
+
+  const readyAt = clock() + turnsOf(spot) * 10;
+  const group = groupOf(spot);
+
+  if (group === null) {
+    spot.readyAt = readyAt;
+    return;
   }
+
+  forEachTile(other => {
+    if (groupOf(other.chestSpot) === group) other.chestSpot.readyAt = readyAt;
+  });
 }
 
+function shuffled(list) {
+  const copy = [...list];
+
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+
+  return copy;
+}
+
+// Is this spot allowed to roll right now?
+const canRoll = (tile, now) =>
+  !tile.chest && now >= (tile.chestSpot.readyAt ?? 0) && !tile.unit;
+
 // Call at the START of each side's phase: old chests vanish, free spots roll.
+// A contingency group holds at most one chest. When none is out and the
+// group is off cooldown, its spots are tried in a random order (each order
+// equally likely), each at its own chance. The first success is the one
+// that appears.
 export function rollChests(team) {
   const now = clock();
+  const spots = [];
 
   forEachTile(tile => {
-    const spot = tile.chestSpot;
+    if (tile.chestSpot) spots.push(tile);
+  });
 
-    if (!spot) return;
+  // 1. Expire old chests (this also starts the group cooldowns).
+  for (const tile of spots) {
+    if (tile.chest && now >= tile.chest.until) closeChest(tile);
+  }
 
-    if (tile.chest) {
-      if (now >= tile.chest.until) closeChest(tile);
-      return;
+  // 2. Spots outside any group roll on their own.
+  const groups = new Map();
+
+  for (const tile of spots) {
+    const group = groupOf(tile.chestSpot);
+
+    if (group !== null) {
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(tile);
+      continue;
     }
 
-    if (now < (spot.readyAt ?? 0) || tile.unit) return;
-    if (Math.random() * 100 >= chanceFor(spot, team)) return;
+    if (!canRoll(tile, now)) continue;
+    if (Math.random() * 100 >= chanceFor(tile.chestSpot, team)) continue;
 
-    tile.chest = { until: now + turnsOf(spot) * 10 };
-  });
+    tile.chest = { until: now + turnsOf(tile.chestSpot) * 10 };
+  }
+
+  // 3. Each group: nothing if a chest is out, else one random winner.
+  for (const members of groups.values()) {
+    if (members.some(tile => tile.chest)) continue;
+
+    for (const tile of shuffled(members.filter(t => canRoll(t, now)))) {
+      if (Math.random() * 100 >= chanceFor(tile.chestSpot, team)) continue;
+
+      tile.chest = { until: now + turnsOf(tile.chestSpot) * 10 };
+      break;
+    }
+  }
 }
 
 // Turns left on a chest, or null when the tile has none.
@@ -108,17 +166,6 @@ function rollGold() {
   }
 
   return CHEST_GOLD[0][0];
-}
-
-function shuffled(list) {
-  const copy = [...list];
-
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-
-  return copy;
 }
 
 // One weapon type at equal odds, then the lucky-weapon roll for that type.
