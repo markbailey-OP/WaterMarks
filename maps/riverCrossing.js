@@ -38,6 +38,41 @@ H	.	O	.	~	.	.	O	.	T	~	.	T	.	T	.	.	.	.	.	~	.	O	.	H
 .	$	.	.	~	~	.	.	.	T	~	~	T	.	.	.	T	.	.	~	~	.	.	$	.
 `;
 
+// chance: { team: percent }, { 0: percent } for every team, or a plain number.
+// turns: how long it stays (and the cooldown after). Default 3.
+export const CHESTS = [
+// Blue side Chests
+  { x: 2, y: 3, chance: { 1: 5 }, group: "blue" },
+  { x: 6, y: 3, chance: { 1: 5 }, group: "blue" },
+  { x: 6, y: 7, chance: { 1: 5 }, group: "blue" },
+  { x: 2, y: 7, chance: { 1: 5 }, group: "blue" },
+// Red side Chests
+  { x: 22, y: 3, chance: { 2: 5 }, group: "red" },
+  { x: 18, y: 3, chance: { 2: 5 }, group: "red" },
+  { x: 22, y: 7, chance: { 2: 5 }, group: "red" },
+  { x: 18, y: 7, chance: { 2: 5 }, group: "red" },
+// Green side Chests
+  { x: 2, y: 17, chance: { 3: 5 },  group: "green" },
+  { x: 6, y: 17, chance: { 3: 5 },  group: "green" },
+  { x: 2, y: 21, chance: { 3: 5 },  group: "green" },
+  { x: 6, y: 21, chance: { 3: 5 },  group: "green" },
+// Purple side Chests
+  { x: 22, y: 17, chance: { 4: 5 },  group: "purple" },
+  { x: 18, y: 17, chance: { 4: 5 },  group: "purple" },
+  { x: 22, y: 21, chance: { 4: 5 },  group: "purple" },
+  { x: 18, y: 21, chance: { 4: 5 },  group: "purple" },
+// Cross Islands
+  { x: 12, y: 6,  chance: 2,  group: "cross" },
+  { x: 19, y: 12, chance: 2,  group: "cross" },
+  { x: 12, y: 18, chance: 2,  group: "cross" },
+  { x: 5,  y: 12, chance: 2,  group: "cross" },
+// Centre
+  { x: 12, y: 10, chance: 2, turns: 2 },
+  { x: 14, y: 12, chance: 2, turns: 2 },
+  { x: 12, y: 14, chance: 2, turns: 2 },
+  { x: 10, y: 12, chance: 2, turns: 2 },
+];
+
 export const BALLISTAS = [
   { x: 3, y: 4, type: "Ballista" },   // or "Iron Ballista" / "Killer Ballista"
   { x: 3, y: 20, type: "Ballista" },
