@@ -113,33 +113,33 @@ export const STRONGHOLD_OWNERS = [
 export const FORT_LISTS = [
 // Blue Forts
   { x: 0, y: 3, units: ["Recruit", "Trainee", "Journeyman"],
-    slots: ["Trainee", "Journeyman", "Recruit" ], maxSlots: 3 },
+    slots: ["Trainee", "Journeyman", "Recruit" ], maxSlots: 4 },
   { x: 1, y: 2, units: ["Recruit", "Trainee", "Journeyman"],
-	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 3 },
+	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 4 },
   { x: 2, y: 1, units: ["Recruit", "Trainee", "Journeyman"],
-	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 3 },
+	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 4 },
 // Green Forts
   { x: 0, y: 21, units: ["Recruit", "Trainee", "Journeyman"],
-    slots: ["Trainee", "Journeyman", "Recruit" ], maxSlots: 3 },
+    slots: ["Trainee", "Journeyman", "Recruit" ], maxSlots: 4 },
   { x: 1, y: 22, units: ["Recruit", "Trainee", "Journeyman"],
-	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 3 },
+	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 4 },
   { x: 2, y: 23, units: ["Recruit", "Trainee", "Journeyman"],
-	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 3 },
+	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 4 },
     
 // Red Forts
   { x: 24, y: 3, units: ["Initiate", "Revenant", "Bonewalker"],
-    slots: ["Initiate", "Revenant", "Bonewalker"], maxSlots: 3 },
+    slots: ["Initiate", "Revenant", "Bonewalker"], maxSlots: 4 },
   { x: 23, y: 2, units: ["Initiate", "Revenant", "Bonewalker"],
-	slots: ["Revenant", "Bonewalker", "Initiate"], maxSlots: 3 },
+	slots: ["Revenant", "Bonewalker", "Initiate"], maxSlots: 4 },
   { x: 22, y: 1, units: ["Initiate", "Revenant", "Bonewalker"],
-	slots: ["Bonewalker", "Initiate", "Revenant"], maxSlots: 3 },
+	slots: ["Bonewalker", "Initiate", "Revenant"], maxSlots: 4 },
 // Purple Forts
   { x: 24, y: 21, units: ["Initiate", "Revenant", "Bonewalker"],
-    slots: ["Initiate", "Revenant", "Bonewalker"], maxSlots: 3 },
+    slots: ["Initiate", "Revenant", "Bonewalker"], maxSlots: 4 },
   { x: 23, y: 22, units: ["Initiate", "Revenant", "Bonewalker"],
-	slots: ["Revenant", "Bonewalker", "Initiate"], maxSlots: 3 },
+	slots: ["Revenant", "Bonewalker", "Initiate"], maxSlots: 4 },
   { x: 22, y: 23, units: ["Initiate", "Revenant", "Bonewalker"],
-	slots: ["Bonewalker", "Initiate", "Revenant"], maxSlots: 3 },
+	slots: ["Bonewalker", "Initiate", "Revenant"], maxSlots: 4 },
 ];
 
 // Starting units:
