@@ -975,7 +975,7 @@ function findBestHeal(unit, origins, danger) {
         // The healer's own tile still holds it while it plans a move.
         if (target.unit === unit) continue;
 
-        const amount = getHealAmount(unit, staff, target.unit);
+        const amount = getHealAmount(unit, staff, target.unit, target.distance);
 
         if (amount <= 0) continue;
 
