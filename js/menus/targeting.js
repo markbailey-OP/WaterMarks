@@ -1,4 +1,4 @@
-import { gameGrid } from "../gameState.js";
+import { gameGrid, getUnitPosition } from "../gameState.js";
 import { canUseWeapon, isWeapon } from "../combat.js";
 import { getStatusList, hasStatus, cureScore } from "../status.js";
 import { fogOn, getViewTeam, makeVisionTest } from "../fog.js";
@@ -303,6 +303,36 @@ export function getRepairableItems(unit) {
   );
 }
 
+// Staves that can miss (they inflict a status).
+export const isAccuracyStaff = staff =>
+  ["status", "area-status"].includes(getStaffKind(staff));
+
+export const STAFF_BASE_HIT = 30;
+export const STAFF_MAG_HIT = 5;
+export const STAFF_RES_AVOID = 5;
+export const STAFF_DISTANCE_AVOID = 2;
+
+// Percent chance (0-100) that a status staff lands.
+// `distance` may be omitted: it is then read from the units' positions.
+export function getStaffHitChance(user, staff, target, distance = null) {
+  if (!isAccuracyStaff(staff)) return 100;
+
+  if (distance === null) {
+    const a = getUnitPosition(user);
+    const b = getUnitPosition(target);
+
+    distance = a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : 1;
+  }
+
+  const accuracy =
+    STAFF_BASE_HIT + (user.mag ?? 0) * STAFF_MAG_HIT + (user.skl ?? 0);
+  const avoid =
+    ((target.res ?? 0) + (target.tempRes ?? 0)) * STAFF_RES_AVOID +
+    distance * STAFF_DISTANCE_AVOID;
+
+  return Math.max(0, Math.min(100, accuracy - avoid));
+}
+
 export const getWarpRange = user =>
   Math.max(1, Math.floor((user.mag ?? 0) * WARP_RANGE_PER_MAG));
 
@@ -333,13 +363,15 @@ export function getStaffDestinations(user, staff, target, ox, oy) {
 
 // What a use is worth. For healing it is HP restored; for the others it is
 // a score the CPU uses to compare targets.
-export function getHealAmount(user, staff, target) {
+export function getHealAmount(user, staff, target, distance = null) {
   const missing = target.maxHp - target.hp;
 
   switch (getStaffKind(staff)) {
     case "status":
     case "area-status":
-      return hasStatus(target, getStaffStatus(staff)) ? 0 : 20;
+      return hasStatus(target, getStaffStatus(staff))
+        ? 0
+        : Math.round(20 * getStaffHitChance(user, staff, target, distance) / 100);
     case "restore":
       return cureScore(target);
     case "latona":

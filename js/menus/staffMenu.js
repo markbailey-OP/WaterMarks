@@ -8,6 +8,9 @@ import {
   getStaffDestinations,
   getRepairableItems,
   getStaffKind,
+  getStaffStatus,
+  getStaffHitChance,
+  isAccuracyStaff,
   isAreaStaff,
   isHealingStaff,
   needsDestination
@@ -17,6 +20,7 @@ import { useHealingStaff } from "./staffResolution.js";
 import { finishUnitAction } from "./actions.js";
 import { grantChestItems } from "../chests.js";
 import {
+  staffTargets,
   selectedStaffTarget,
   setSelectedStaffTarget,
   startStaffTargeting,
@@ -33,6 +37,8 @@ let staffMenuUnit = null;
 let staffMenuOnBack = null;
 let selectedStaffIndex = 0;
 let clickListenerAdded = false;
+let previewInputContext = null;
+let previewPending = null;   // { unit, staff, target }
 
 // First choice of a two-step staff: { staff, target }. Warp and Rescue
 // then choose a tile, Hammerne an item.
@@ -244,6 +250,73 @@ export function cancelTargeting() {
   renderStaffList();
 }
 
+// ---------- accuracy preview ----------
+
+function closePreviewInput() {
+  if (!previewInputContext) return;
+
+  popInputContext(previewInputContext);
+  previewInputContext = null;
+}
+
+// Shows the hit chance of every unit the staff will try to affect.
+function showStaffPreview(unit, staff, target) {
+  const victims = isAreaStaff(staff)
+    ? staffTargets.map(entry => entry.unit).filter(Boolean)
+    : [target.unit];
+
+  const status = String(getStaffStatus(staff) ?? "").toUpperCase();
+
+  const rows = victims.map(victim => `
+    <p>
+      <strong>${escapeHtml(victim.name)}</strong>
+      (Res ${escapeHtml((victim.res ?? 0) + (victim.tempRes ?? 0))}):
+      Hit <strong>${getStaffHitChance(unit, staff, victim)}%</strong>
+    </p>`).join("");
+
+  previewPending = { unit, staff, target };
+
+  staffMenuElement.innerHTML = `
+    <h3>${escapeHtml(staff.name)}</h3>
+    <p>${escapeHtml(unit.name)} inflicts ${escapeHtml(status)}</p>
+    <hr>
+    ${rows}
+    <button type="button" id="confirmStaffUse" data-preview-confirm
+            class="menu-option-selected">
+      CONFIRM
+    </button>
+  `;
+
+  showMenus();
+
+  closePreviewInput();
+  previewInputContext = pushInputContext({
+    up() {}, down() {}, left() {}, right() {},
+    select: confirmPreview,
+    back: cancelPreview
+  });
+}
+
+function confirmPreview() {
+  const pending = previewPending;
+
+  if (!pending) return;
+
+  previewPending = null;
+  closePreviewInput();
+
+  runStaff(pending.unit, pending.staff, pending.target.unit ?? null, {
+    position: { x: pending.target.x, y: pending.target.y }
+  });
+}
+
+// BACK returns to choosing a target.
+function cancelPreview() {
+  previewPending = null;
+  closePreviewInput();
+  hideMenus();
+}
+
 export async function confirmTarget() {
   const unit = getActiveStaffUser();
   const staff = getActiveStaff();
@@ -282,12 +355,19 @@ export async function confirmTarget() {
     return;
   }
 
+  if (isAccuracyStaff(staff)) {
+    showStaffPreview(unit, staff, target);
+    return;
+  }
+
   return runStaff(unit, staff, target.unit ?? null, {
     position: { x: target.x, y: target.y }
   });
 }
 
 async function runStaff(unit, staff, targetUnit, options) {
+  closePreviewInput();
+  previewPending = null;
   endTargetSelection();
   picked = null;
   hideMenus();
@@ -311,6 +391,8 @@ async function runStaff(unit, staff, targetUnit, options) {
 // ---------- closing ----------
 
 function hideStaffMenu() {
+  closePreviewInput();
+  previewPending = null;
   if (staffMenuInputContext) {
     popInputContext(staffMenuInputContext);
     staffMenuInputContext = null;
@@ -360,6 +442,10 @@ function setupClickListener() {
   if (clickListenerAdded || !staffMenuElement) return;
 
   staffMenuElement.addEventListener("click", event => {
+    if (event.target.closest("[data-preview-confirm]")) {
+      confirmPreview();
+      return;
+    }
     const repairButton = event.target.closest("[data-repair-index]");
 
     if (repairButton && picked) {

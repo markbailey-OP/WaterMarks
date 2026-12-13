@@ -16,6 +16,7 @@ import {
   getHealTargets,
   getHealAmount,
   getRepairableItems,
+  getStaffHitChance,
   BARRIER_RES,
   ILLUMINATE_RADIUS
 } from "./targeting.js";
@@ -96,15 +97,26 @@ async function useAreaHeal(user, staff, latona) {
 }
 
 // Sleep, Silence, Berserk (one target) and Nightmare (everyone in range).
+// Each target rolls its own hit chance.
 async function useStatusStaff(user, staff, targets) {
   const status = getStaffStatus(staff);
-  const hit = targets.filter(target => target && applyStatus(target, status));
+  const alerts = [];
 
   await sleep(BATTLE_TIMING.beforeFirstStrike);
 
-  if (hit.length > 0) {
-    await flashAlert(hit.map(unit => ({ ...statusAlert(status), unit })));
+  for (const target of targets) {
+    if (!target) continue;
+
+    const chance = getStaffHitChance(user, staff, target);
+
+    if (Math.random() * 100 >= chance) {
+      alerts.push({ text: "MISS", unit: target, color: "#ffffff" });
+    } else if (applyStatus(target, status)) {
+      alerts.push({ ...statusAlert(status), unit: target });
+    }
   }
+
+  if (alerts.length > 0) await flashAlert(alerts);
 }
 
 async function useRestoreStaff(target) {
