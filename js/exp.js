@@ -12,7 +12,7 @@
 // Each stat rolls LVL_FACTOR times per level-up, and levels are 1/LVL_FACTOR
 // as many: promotion at 10 / LVL_FACTOR, max level 20 / LVL_FACTOR
 // (trainees 10 / LVL_FACTOR). 1 = the original system. Use a whole number.
-export const LVL_FACTOR = 2;
+export const LVL_FACTOR = 1;
 
 export const MAX_LEVEL = Math.round(20 / LVL_FACTOR);
 export const TRAINEE_MAX_LEVEL = Math.round(10 / LVL_FACTOR);
@@ -87,7 +87,7 @@ export const WEAPON_RANK_THRESHOLDS = {
 };
 
 const WEAPON_RANK_ORDER = ["E", "D", "C", "B", "A", "S"];
-const EXP_MULTIPLIER = 3;
+const EXP_MULTIPLIER = 5;
 const WEAPON_EXP_MULTIPLIER = 7;
 
 function getClassName(unit) {
