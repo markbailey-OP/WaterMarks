@@ -520,6 +520,7 @@ export function captureTile(unit) {
     tile.unitExps = {};
     tile.slots = [];
     releaseSlots(position);
+    delete tile.forceSlot;
     // Captured forts use the new owner's default roster.
     // Monster teams get BASE_MONSTERS; human teams get trainees.
     // (Starting forts that only reinforce one class keep that list until captured.)
@@ -677,20 +678,35 @@ function cpuSpawnOptions(tile, options) {
 function fillCpuSlots(tile, position) {
   const options = getAvailableUnits(tile.owner, tile);
   const slots = getSlots(tile);
+  const forced = tile.forceSlot;
+
+  // A recall asked for a particular class in one slot. Set it first so no
+  // other slot rolls the same class.
+  const lock =
+    forced &&
+    options.includes(forced.className) &&
+    Number.isInteger(forced.index) &&
+    !isSlotFilled(tile, position, forced.index)
+      ? forced.index
+      : -1;
+
+  if (lock !== -1) slots[lock] = forced.className;
 
   slots.forEach((_, index) => {
-    if (isSlotFilled(tile, position, index)) return;
+    if (index === lock || isSlotFilled(tile, position, index)) return;
 
     const taken = new Set(slots.filter((name, i) => i !== index && name));
     const choices = cpuSpawnOptions(
       tile,
       options.filter(name => !taken.has(name))
     );
-    
+
     slots[index] = choices.length > 0
       ? pickClass(tile.owner, tile, choices)
       : null;
   });
+
+  delete tile.forceSlot;
 }
 
 export function setCpuQueues(team) {

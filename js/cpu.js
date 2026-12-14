@@ -38,7 +38,9 @@ import {
   addPurchasedClassToFort,
   unlockUnit,
   getDestroyableCave,
-  destroyCave
+  destroyCave,
+  getSlots,
+  isSlotFilled
 } from "./strongholds.js";
 import { 
   getPurchasableUnits, 
@@ -66,7 +68,8 @@ from "./inventory.js";
 import { 
   isPromoted, 
   getClassTier, 
-  MAX_LEVEL
+  MAX_LEVEL,
+  TIER_LEVEL_BONUS
 } from "./exp.js";
 import { 
   canUseWeapon, 
@@ -91,6 +94,7 @@ import { stepMs, setCpuActing } from "./settings.js";
 import { startMoveAnimation, waitForMoves } from "./sprites.js";
 import { buildCombatPreview } from "./menus/combatPreview.js";
 import { performAttack } from "./menus/combatResolution.js";
+import { removeUnitFromMap } from "./menus/combatAnimation.js";
 import { useHealingStaff } from "./menus/staffResolution.js";
 import { resolveSteal } from "./menus/stealResolution.js";
 import { isGameOver } from "./victory.js";
@@ -178,6 +182,16 @@ const ROUTE_DETOUR = 3;       // a bridge may cost up to this x the direct path
 const BRIDGE_MERGE = 2;       // bridges this close count as one crossing
 
 const NO_DANGER = new Set();
+
+// ------------------------------------------
+// Fort defence and idle goals
+// ------------------------------------------
+const THREAT_PATH = 10;        // enemies this close (path) to a fort are a threat
+const OPEN_PATH_MAX = 20;      // an enemy route longer than this isn't "open"
+const GUARD_RESPONSE = 20;     // units this far (path) from the fight respond
+const MAX_BLOCKERS = 2;        // units that hold an enemy's path at once
+const RECALL_MIN_DISTANCE = 4; // a strong unit nearer than this isn't recalled
+const SKIP_TURNS = 3;          // a goal that led nowhere is ignored this long
 
 export function isCpuSide(team) {
   return Object.hasOwn(CPU_SIDES, team);
@@ -765,10 +779,13 @@ function pickRoute(unit, position, goal) {
 }
 
 function pickGoal(unit, position, objectives) {
+  const skip = unit.plan?.skip;
   let best = null;
   let bestDistance = Infinity;
 
   for (const objective of objectives) {
+    if (skip?.[keyOf(objective.x, objective.y)] > 0) continue;
+
     const d = getCachedMap(unit, objective).get(keyOf(position.x, position.y));
 
     if (d !== undefined && d < bestDistance) {
@@ -778,6 +795,28 @@ function pickGoal(unit, position, objectives) {
   }
 
   return best;
+}
+
+// A turn that went nowhere: forget the goal (and ignore it for a while).
+function dropGoal(unit) {
+  const plan = unit.plan;
+
+  if (!plan) return;
+
+  if (plan.goal) {
+    plan.skip ??= {};
+    plan.skip[keyOf(plan.goal.x, plan.goal.y)] = SKIP_TURNS;
+  }
+
+  plan.goal = null;
+  plan.route = undefined;
+  plan.routeDone = false;
+}
+
+function decaySkips(plan) {
+  for (const key of Object.keys(plan.skip ?? {})) {
+    if (--plan.skip[key] <= 0) delete plan.skip[key];
+  }
 }
 
 // Keeps the unit's goal and route, only choosing new ones when it has
@@ -1391,6 +1430,289 @@ async function runShopErrand(
 }
 
 // ==========================================
+// UNARMED RETREAT
+// ==========================================
+
+// Anything left to fight or heal with. A silenced unit keeps its tomes.
+function isArmed(unit) {
+  if (unit.inBallista || hasStatus(unit, "silence")) return true;
+
+  return (unit.inventory ?? []).some(item =>
+    (isWeapon(item) || item.type === "Staff") &&
+    canUseWeapon(unit, item).usable
+  );
+}
+
+const isHomeTile = (tile, team) =>
+  tile?.owner === team &&
+  (tile.name === "Fort" || tile.name === "Cave" || tile.name === "Throne");
+
+function getStrongholdSpots(team) {
+  const spots = [];
+
+  forEachTile((tile, x, y) => {
+    if (isHomeTile(tile, team)) spots.push({ x, y });
+  });
+
+  return spots;
+}
+
+// Walks to the nearest stronghold it owns, then leaves the map (its fort
+// slot reopens). With nowhere to go it leaves at once.
+async function retreatUnit(unit, position, moves, danger) {
+  let spot = position;
+
+  if (!isHomeTile(gameGrid[spot.y][spot.x], unit.team)) {
+    const safe = tile => !danger.has(keyOf(tile.x, tile.y));
+    const step = chooseAdvance(
+      unit, position, moves,
+      getStrongholdSpots(unit.team).filter(safe),
+      { allowed: safe }
+    );
+
+    if (step && (step.x !== position.x || step.y !== position.y)) {
+      moveUnit(unit, position, step);
+      focus(step);
+      await sleep(STEP_PAUSE);
+
+      spot = step;
+
+      // Still on its way: finish next turn.
+      if (!isHomeTile(gameGrid[spot.y][spot.x], unit.team)) return;
+    }
+  }
+
+  removeUnitFromMap(unit);
+}
+
+// ==========================================
+// FORT DEFENCE
+// ==========================================
+
+// A fort's enemy path, ignoring whoever stands on the fort itself.
+function findOpenPath(enemy, from, fort) {
+  const tile = gameGrid[fort.y][fort.x];
+  const held = tile.unit;
+
+  tile.unit = undefined;
+
+  try {
+    return findPath(from.x, from.y, fort.x, fort.y, enemy);
+  } finally {
+    tile.unit = held;
+  }
+}
+
+// One entry per threatened fort:
+// { fort, tile, enemies: [{ unit, x, y, d }], blocking, path }
+// blocking: every slot is alive (nothing can spawn) and an enemy has an
+// open road to the fort. path: that road, without the fort tile.
+function assessThreats(team) {
+  const forts = [];
+  const enemies = [];
+
+  forEachTile((tile, x, y) => {
+    if (tile.name === "Fort" && tile.owner === team) forts.push({ tile, x, y });
+
+    const other = tile.unit;
+
+    if (other && other.team !== team && other.hp > 0 && !isImmobile(other)) {
+      enemies.push({ unit: other, x, y });
+    }
+  });
+
+  const threats = [];
+
+  for (const fort of forts) {
+    const near = [];
+
+    for (const enemy of enemies) {
+      const d = getCachedMap(enemy.unit, fort).get(keyOf(enemy.x, enemy.y));
+
+      if (d !== undefined && d <= THREAT_PATH) near.push({ ...enemy, d });
+    }
+
+    if (near.length === 0) continue;
+
+    near.sort((a, b) => a.d - b.d);
+
+    const slots = getSlots(fort.tile);
+    const full =
+      slots.some(Boolean) &&
+      slots.every((name, i) => !name || isSlotFilled(fort.tile, fort, i));
+
+    let path = null;
+
+    if (full) {
+      for (const enemy of near) {
+        const route = findOpenPath(enemy.unit, enemy, fort);
+
+        if (route && route.cost <= OPEN_PATH_MAX) {
+          path = route.points.slice(0, -1);
+          break;
+        }
+      }
+    }
+
+    threats.push({
+      fort: { x: fort.x, y: fort.y },
+      tile: fort.tile,
+      enemies: near,
+      blocking: path !== null,
+      path: path ?? []
+    });
+  }
+
+  return threats;
+}
+
+// All slots are alive, so nothing can spawn. Free one and make sure the
+// strongest class fills it:
+//  - the strongest class is on the map: recall it (unless it is already
+//    close to the fort);
+//  - it isn't: recall the weakest unit and give its slot to the strongest.
+function recallForFort(team, threat) {
+  const tile = threat.tile;
+  const { x, y } = threat.fort;
+
+  // An enemy on the fort blocks any spawn.
+  if (tile.unit && tile.unit.team !== team) return false;
+
+  const options = getAvailableUnits(team, tile).filter(name => name !== "Phantom");
+
+  if (options.length === 0) return false;
+
+  const levelOf = name =>
+    (tile.unitLevels?.[name] ?? 1) + TIER_LEVEL_BONUS[getClassTier(name)];
+
+  const strongest = options.reduce(
+    (best, name) => (levelOf(name) > levelOf(best) ? name : best)
+  );
+
+  const home = [];
+
+  forEachTile((t, tx, ty) => {
+    const u = t.unit;
+
+    if (
+      u && u.team === team &&
+      u.home?.x === x && u.home?.y === y &&
+      Number.isInteger(u.slot)
+    ) {
+      home.push({ unit: u, x: tx, y: ty });
+    }
+  });
+
+  if (home.length === 0) return false;
+
+  const strong = home.find(entry => entry.unit.className === strongest);
+  let victim;
+
+  if (strong) {
+    if (manhattan(strong, { x, y }) <= RECALL_MIN_DISTANCE) return false;
+
+    victim = strong;
+  } else {
+    const power = entry => levelOf(entry.unit.className) + entry.unit.lvl / 100;
+
+    victim = home.reduce((weak, entry) => (power(entry) < power(weak) ? entry : weak));
+  }
+
+  const slots = getSlots(tile);
+
+  if (slots.some((name, i) => name === strongest && i !== victim.unit.slot)) {
+    return false;
+  }
+
+  // The fort re-rolls empty slots at the start of the CPU phase. This asks
+  // it to put the strongest class in the freed slot instead.
+  tile.forceSlot = { index: victim.unit.slot, className: strongest };
+  removeUnitFromMap(victim.unit);
+
+  return true;
+}
+
+// Enemies near a threatened fort that this unit is close enough to answer.
+function getGuardObjectives(unit, position, ctx, danger) {
+  if (isLord(unit) || !ctx.threats?.length) return [];
+
+  const seen = new Set();
+  const list = [];
+
+  for (const threat of ctx.threats) {
+    for (const enemy of threat.enemies) {
+      const key = keyOf(enemy.x, enemy.y);
+
+      if (seen.has(key) || danger.has(key)) continue;
+
+      seen.add(key);
+
+      const d = getCachedMap(unit, enemy).get(keyOf(position.x, position.y));
+
+      if (d !== undefined && d <= GUARD_RESPONSE) {
+        list.push({ x: enemy.x, y: enemy.y });
+      }
+    }
+  }
+
+  return list;
+}
+
+// Stand on (or walk toward) the road an enemy would take to a fort whose
+// slots are all alive. At most MAX_BLOCKERS units hold each road.
+function findBlockStep(unit, position, moves, ctx, danger) {
+  for (const threat of ctx.threats ?? []) {
+    if (!threat.blocking) continue;
+
+    const path = threat.path;
+    const onPath = (px, py) => path.some(p => p.x === px && p.y === py);
+
+    if (onPath(position.x, position.y) && !danger.has(keyOf(position.x, position.y))) {
+      return { x: position.x, y: position.y, cost: 0, hold: true };
+    }
+
+    const held = path.filter(p => {
+      const other = gameGrid[p.y][p.x].unit;
+
+      return other && other !== unit && other.team === unit.team;
+    }).length;
+
+    if (held >= MAX_BLOCKERS) continue;
+
+    const spots = moves
+      .filter(tile =>
+        onPath(tile.x, tile.y) &&
+        !danger.has(keyOf(tile.x, tile.y)) &&
+        !isSpawnTile(unit, tile.x, tile.y)
+      )
+      .sort((a, b) => a.cost - b.cost);
+
+    if (spots.length > 0) return spots[0];
+
+    // Not in reach yet: head for the part of the road nearest the fort.
+    const targets = path.slice(-3).filter(tile => {
+      if (danger.has(keyOf(tile.x, tile.y))) return false;
+
+      const d = getCachedMap(unit, tile).get(keyOf(position.x, position.y));
+
+      return d !== undefined && d <= GUARD_RESPONSE;
+    });
+
+    if (targets.length === 0) continue;
+
+    const step = chooseAdvance(unit, position, moves, targets, {
+      allowed: tile =>
+        !danger.has(keyOf(tile.x, tile.y)) &&
+        !isSpawnTile(unit, tile.x, tile.y)
+    });
+
+    if (step) return step;
+  }
+
+  return null;
+}
+
+// ==========================================
 // ONE UNIT'S TURN
 // ==========================================
 
@@ -1454,6 +1776,14 @@ function chooseMove(unit, position, moves, objectives, ctx, danger, leave, lordP
       () => chooseAdvance(unit, position, moves, getAllyPositions(unit, true), rules),
       () => chooseAdvance(unit, position, moves, getAllyPositions(unit, false), rules)
     );
+  }
+  
+  // A fort with every slot alive and an open road to it: hold that road.
+  if (
+    !isLord(unit) && !isHealer(unit) && !canStealNow(unit) &&
+    (ctx.threats ?? []).some(threat => threat.blocking)
+  ) {
+    attempts.push(() => findBlockStep(unit, position, moves, ctx, danger));
   }
 
   if (plan.role === "escort" && lordPos) {
@@ -1603,6 +1933,10 @@ async function takeUnitTurn(unit, ctx) {
   let position = getUnitPosition(unit);
 
   if (!position) return;
+  
+  const start = { x: position.x, y: position.y };
+
+  if (unit.plan?.skip) decaySkips(unit.plan);
 
   focus(position);
   await sleep(STEP_PAUSE);
@@ -1673,6 +2007,12 @@ async function takeUnitTurn(unit, ctx) {
 
     await useItemEffect(unit, antidote);
     unit.hasMoved = true;
+    return;
+  }
+  
+  // 2c. Nothing left to fight or heal with: fall back to a stronghold.
+  if (!isLord(unit) && !isArmed(unit)) {
+    await retreatUnit(unit, position, moves, danger);
     return;
   }
 
@@ -1752,7 +2092,9 @@ async function takeUnitTurn(unit, ctx) {
   }
 
   // 6. Advance along the plan (escort, lord or raider).
-  const objectives = getObjectives(unit, danger);
+  // Enemies near one of our forts come first.
+  const guard = getGuardObjectives(unit, position, ctx, danger);
+  const objectives = guard.length > 0 ? guard : getObjectives(unit, danger);
   const choice = chooseMove(
     unit, position, moves, objectives, ctx, danger, leave, lordPos
   );
@@ -1806,13 +2148,26 @@ async function takeUnitTurn(unit, ctx) {
     current = await stepOff(unit, position, moves, danger);
   }
 
-  const now = getUnitPosition(unit);
+    const now = getUnitPosition(unit);
+  let acted = false;
 
-	if (now && getCapturableTile(unit, now.x, now.y)) {
-	  captureTile(unit);
-	} else if (now && getDestroyableCave(unit, now.x, now.y)) {
-	  destroyCave(unit);
-	}
+  if (now && getCapturableTile(unit, now.x, now.y)) {
+    captureTile(unit);
+    acted = true;
+  } else if (now && getDestroyableCave(unit, now.x, now.y)) {
+    destroyCave(unit);
+    acted = true;
+  }
+
+  // Went nowhere and did nothing while armed: look for a different goal.
+  // (A unit deliberately holding a road, and lords waiting, are excluded.)
+  if (
+    now && !acted && !choice?.hold && !isLord(unit) &&
+    now.x === start.x && now.y === start.y &&
+    isArmed(unit)
+  ) {
+    dropGoal(unit);
+  }
 }
 
 // ==========================================
@@ -1940,7 +2295,8 @@ function buildContext(team) {
 
   return {
     lord: units.find(isLord) ?? null,
-    escorts: units.filter(unit => unit.plan?.role === "escort").length
+    escorts: units.filter(unit => unit.plan?.role === "escort").length,
+    threats: assessThreats(team)
   };
 }
 
@@ -1958,6 +2314,12 @@ export async function runCpuTurn(team) {
     await runBerserkPass(team);
 
     const ctx = buildContext(team);
+    
+    // Forts with every slot alive and an enemy on an open road: recall
+    // a unit so the fort can spawn the strongest class next phase.
+    for (const threat of ctx.threats) {
+      if (threat.blocking) recallForFort(team, threat);
+    }
 
     const units = getTeamUnits(team)
       .map(unit => ({ unit, priority: getTurnPriority(unit) }))

@@ -237,14 +237,14 @@ function renderMapLayer() {
         // Fort index in the bottom right corner.
         if (tile.name === "Fort" && tile.index) {
           const label = String(tile.index);
-          const labelX = x * TILE_SIZE + TILE_SIZE - 7;
-          const labelY = y * TILE_SIZE + TILE_SIZE - 7;
+          const labelX = x * TILE_SIZE + TILE_SIZE - 1;
+          const labelY = y * TILE_SIZE + TILE_SIZE - 0;
 
-          ctx.font = "bold 12px Arial";
+          ctx.font = "bold 18px Arial";
           ctx.textAlign = "right";
           ctx.textBaseline = "bottom";
           ctx.lineJoin = "round";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 5;
           ctx.strokeStyle = "black";
           ctx.strokeText(label, labelX, labelY);
           ctx.fillStyle = teamColor;
