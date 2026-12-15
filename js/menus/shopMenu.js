@@ -78,7 +78,7 @@ const NEVER_BUYABLE = new Set([
 // available once the team has promoted a unit into them (or used a brace).
 const PROMOTION_ONLY = new Set([
   "Cavalier", "Knight", "Fighter", "Pirate", "Mage", "Monk", "Shaman", "Priest",
-  "WyvernRider", "PegasusKnight", "Brigand", "Mercenary", "Myrmidon", "Soldier"
+  "WyvernRider", "PegasusKnight", "Mercenary", "Myrmidon", "Soldier"
 ]);
 
 // Don't show certain items in the shop if you can't use them
