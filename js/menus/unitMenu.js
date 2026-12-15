@@ -70,6 +70,7 @@ import { removeUnitFromMap } from "./combatAnimation.js";
 import { MAX_LEVEL } from "../exp.js";
 import { openChestBy, grantChestItems } from "../chests.js";
 import { openDoorBy } from "../doors.js";
+import { openDance } from "./danceMenu.js";
 
 // ==========================================
 // THE UNIT MENU
@@ -532,6 +533,15 @@ function handleMenuAction(button) {
       if (!context) return;
 
       runSubMenu(done => openSummon(context.unit, context.x, context.y, done));
+      break;
+    }
+    
+    case "dance": {
+      const context = actionContext();
+
+      if (!context) return;
+
+      runSubMenu(done => openDance(context.unit, context.x, context.y, done));
       break;
     }
 

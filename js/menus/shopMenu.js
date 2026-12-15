@@ -70,7 +70,7 @@ const ITEM_CATEGORIES = [
 // Classes that can never be bought.
 // Classes that can never be bought.
 const NEVER_BUYABLE = new Set([
-  "Lord", "GreatLord", "Dancer", "Fleet", "Phantom", "Manakete",
+  "Lord", "GreatLord", "Fleet", "Phantom", "Manakete",
   "GorgonEgg", "DracoZombie", "DemonKing"
 ]);
 
@@ -119,7 +119,7 @@ let itemCatalog = null;
 
 // Every purchasable item, built once from the item classes.
 // Gems and items with no numeric worth (unobtainable) are excluded.
-function getItemCatalog() {
+export function getItemCatalog() {
   if (itemCatalog) return itemCatalog;
 
   itemCatalog = [];
@@ -194,7 +194,7 @@ function getEligibleForts(team, className) {
 // Ballista tiles occupied by a unit of this team (any class).
 // Target type must be different from the current ballista and cannot
 // downgrade to the basic Ballista once upgraded.
-function getEligibleBallistas(team, targetName) {
+export function getEligibleBallistas(team, targetName) {
   const list = [];
 
   for (let y = 0; y < gameGrid.length; y++) {
@@ -225,7 +225,7 @@ function getEligibleBallistas(team, targetName) {
 
 // Cost to restore all missing uses: worth * missing / maxUses.
 // Example: Ballista (worth 1000, max 5) at 0 uses → 1000; at 1 use → 800.
-function getBallistaReloadCost(ballista) {
+export function getBallistaReloadCost(ballista) {
   if (!ballista) return 0;
   const maxUses = Number.isFinite(ballista.maxUses) && ballista.maxUses > 0
     ? ballista.maxUses

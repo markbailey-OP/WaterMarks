@@ -4,7 +4,7 @@ import { getPendingMove } from "./attackState.js";
 import { confirmMove } from "./movementMenu.js";
 import { isShopTile } from "./shopMenu.js";
 import { canTrade } from "./tradeMenu.js";
-import { canSteal } from "../abilities.js";
+import { canSteal, canDance } from "../abilities.js";
 import { canSummon } from "../summon.js";
 import { getPromotionOptions } from "../promotion.js";
 import { tileHasUsableBallista } from "../inventory.js";
@@ -26,6 +26,7 @@ export const ACTION_LABELS = {
   attack: "ATTACK",
   steal: "STEAL",
   summon: "SUMMON",
+  dance: "DANCE",
   staff: "STAFF",
   capture: "CAPTURE",
   destroy: "DESTROY",
@@ -56,6 +57,7 @@ export function getActionIds(unit, x, y, { moved = false, canAct = true } = {}) 
     ["attack", findAttackTargets(unit, x, y).length > 0],
     ["steal", canSteal(unit, x, y)],
     ["summon", canSummon(unit, x, y)],
+    ["dance", canDance(unit, x, y)],
     ["staff", canUseHealingStaff(unit, x, y)],
     ["capture", Boolean(getCapturableTile(unit, x, y))],
     ["destroy", Boolean(getDestroyableCave(unit, x, y))],
