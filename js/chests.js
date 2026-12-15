@@ -241,7 +241,9 @@ function autoGrant(unit, item) {
       : tile.name === "Fort" ? getAvailableUnits(unit.team, tile) : [];
 
     for (const className of classes) {
-      if (getArmory(tile, className).length < MAX_INVENTORY) {
+      const list = getArmory(tile, className);
+
+      if (list.length < MAX_INVENTORY && !list.some(e => e.cat === "chest")) {
         options.push({ tile, className });
       }
     }
@@ -258,7 +260,7 @@ function autoGrant(unit, item) {
   if (pool.length > 0) {
     const pick = pool[Math.floor(Math.random() * pool.length)];
 
-    addToArmory(pick.tile, pick.className, itemKey(item));
+    addToArmory(pick.tile, pick.className, itemKey(item), "chest");
     return;
   }
 

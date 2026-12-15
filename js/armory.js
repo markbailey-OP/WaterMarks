@@ -88,12 +88,13 @@ export function canReplace(oldItem, newItem) {
 }
 
 // Adds an item to the class's default inventory. No gold is handled here.
-export function addToArmory(fort, className, key) {
+// `cat` tags the entry for the CPU's kit slots ("chest", "key", "aux", "weapon").
+export function addToArmory(fort, className, key, cat = null) {
   const list = getArmory(fort, className);
 
   if (list.length >= MAX_INVENTORY || !createItemByKey(key)) return false;
 
-  list.push({ cls: key, bought: true });
+  list.push({ cls: key, bought: true, ...(cat ? { cat } : {}) });
 
   return true;
 }

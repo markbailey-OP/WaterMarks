@@ -43,11 +43,6 @@ import {
   isSlotFilled
 } from "./strongholds.js";
 import { 
-  getPurchasableUnits, 
-  getUnitPrice, 
-  canPlaceUnit } 
-from "./menus/shopMenu.js";
-import { 
   getPromotionOptions, 
   getPromotionItem, 
   getPromotionItemName,
@@ -99,6 +94,7 @@ import { useHealingStaff } from "./menus/staffResolution.js";
 import { resolveSteal } from "./menus/stealResolution.js";
 import { isGameOver } from "./victory.js";
 import { currentVision } from "./fog.js";
+import { canPlaceUnit } from "./menus/shopMenu.js";
 import { 
   canOpenDoors, 
   getAdjacentLockedDoors, 
@@ -109,6 +105,12 @@ import {
   openChestBy, 
   grantChestItems 
 } from "./chests.js";
+import {
+  shopChance,
+  canRollShop,
+  claimShop,
+  runCpuShopping
+} from "./cpuShop.js";
 
 // Every pause in this file follows the CPU step speed.
 const sleep = async ms => {
@@ -131,14 +133,8 @@ const USE_BELOW = 0.5;
 
 // Shopping: one roll when an attack-mode unit first acts.
 const SHOP_MIN_GOLD = 1000;   // needed to roll at all (Vulnerary)
-const ELIXIR_GOLD = 4000;     // needed for the Elixir tier
-const SHOP_CHANCE = 0.3;
-// Buying a new unit type: one roll when an attack-mode unit first acts.
-// 5% once gold reaches the unit's price, +5% for each further 100 gold.
-const UNIT_BUY_MIN_CHANCE = 0.05;
-const UNIT_BUY_PER_100 = 0.05;
-// A unit waits this many turns for an occupied shop before giving up.
-const MAX_SHOP_WAIT = 3;
+const MAX_SHOP_WAIT = 3; // A unit waits this many turns for an occupied shop before giving up.
+const SHOP_PATH = 5;   // a unit this close (path) to a shop may roll to shop
 
 // Promotion shopping: chance rises linearly from 5% at level 10 to 100% at 20.
 const PROMO_MIN_LEVEL = PROMOTION_LEVEL;
@@ -1086,62 +1082,27 @@ function getUsableHealingItem(unit) {
   return (unit.inventory ?? []).find(item => canUseHealingItem(unit, item));
 }
 
-// Is the shop beside this team's own throne held by another unit?
-function isOwnShopOccupied(unit) {
-  let occupied = false;
-
-  forEachTile((tile, x, y) => {
-    if (tile.name !== "Throne" || tile.owner !== unit.team) return;
-
-    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-      const next = gameGrid[y + dy]?.[x + dx];
-
-      if (next?.name === "Shop" && next.unit && next.unit !== unit) {
-        occupied = true;
-      }
-    }
-  });
-
-  return occupied;
-}
-
-function rollShopTrips(unit) {
-  // New unit type: one roll. This unit will wait for a busy shop.
-  if (!unit.unitRolled) {
-    unit.unitRolled = true;
-    unit.unitTrip = rollUnitPurchase(unit.team);
-  }
-
-  // Healing item: one roll, made only while the team's own shop is free.
-  if (unit.shopRolled || isOwnShopOccupied(unit)) return;
+// One roll per unit, made the first time it acts. Once any unit rolls true
+// this turn, the rest skip the check.
+function rollShopTrip(unit, position) {
+  if (unit.shopRolled || !canRollShop(unit.team)) return;
 
   unit.shopRolled = true;
-  unit.shopTrip = null;
 
-  if ((unit.inventory?.length ?? 0) >= MAX_INVENTORY) return;
+  const p = shopChance(getGold(unit.team));
 
-  const gold = getGold(unit.team);
+  if (p <= 0 || Math.random() >= p) return;
 
-  if (gold < SHOP_MIN_GOLD) return;
-  if (Math.random() >= SHOP_CHANCE) return;
+  const near = getShopPositions().some(spot => {
+    const d = getCachedMap(unit, spot).get(keyOf(position.x, position.y));
 
-  unit.shopTrip = gold >= ELIXIR_GOLD ? "Elixir" : "Vulnerary";
-}
+    return d !== undefined && d <= SHOP_PATH;
+  });
 
-function buyTripItem(unit) {
-  const item = unit.shopTrip === "Elixir"
-    ? new Items.Elixir()
-    : new Items.Vulnerary();
+  if (!near) return;
 
-  unit.shopTrip = null;
-
-  if ((unit.inventory?.length ?? 0) >= MAX_INVENTORY) return false;
-  if (getGold(unit.team) < item.worth) return false;
-
-  setGold(unit.team, getGold(unit.team) - item.worth);
-  addItem(unit, item);
-
-  return true;
+  claimShop(unit.team);
+  unit.shopTrip = true;
 }
 
 function getOwnedForts(team) {
@@ -1158,30 +1119,6 @@ function isOffered(team, className) {
   return getOwnedForts(team).some(fort =>
     getAvailableUnits(team, fort).includes(className)
   );
-}
-
-// Shop units this team can afford that no owned fort offers yet.
-function getUnitPurchaseCandidates(team) {
-  if (getOwnedForts(team).length === 0) return [];
-
-  const gold = getGold(team);
-
-  return getPurchasableUnits(team).filter(entry =>
-    entry.price <= gold && !isOffered(team, entry.name)
-  );
-}
-
-// One roll. Returns the class name to buy, or null.
-function rollUnitPurchase(team) {
-  const candidates = getUnitPurchaseCandidates(team);
-
-  if (candidates.length === 0) return null;
-
-  const pick = candidates[Math.floor(Math.random() * candidates.length)];
-  const steps = Math.floor((getGold(team) - pick.price) / 100);
-  const chance = Math.min(1, UNIT_BUY_MIN_CHANCE + steps * UNIT_BUY_PER_100);
-
-  return Math.random() < chance ? pick.name : null;
 }
 
 // The fort whose offered units weigh the least. Ties are random.
@@ -1209,36 +1146,6 @@ function pickFortForUnit(team, className = null) {
     : null;
 }
 
-// The class this unit should buy right now, or null. Drops the errand
-// if another unit already bought that class.
-function getUnitErrand(unit) {
-  const className = unit.unitTrip;
-
-  if (!className) return null;
-
-  if (getOwnedForts(unit.team).length === 0 || isOffered(unit.team, className)) {
-    unit.unitTrip = null;
-    return null;
-  }
-
-  return getGold(unit.team) >= getUnitPrice(className) ? className : null;
-}
-
-function buyTripUnit(unit, className) {
-  unit.unitTrip = null;
-
-  const price = getUnitPrice(className);
-  const fort = pickFortForUnit(unit.team);
-
-  if (!fort || getGold(unit.team) < price) return false;
-  if (isOffered(unit.team, className)) return false;
-
-  setGold(unit.team, getGold(unit.team) - price);
-    addPurchasedClassToFort(fort, className);
-
-  return true;
-}
-
 function getShopPositions() {
   const positions = [];
 
@@ -1256,7 +1163,7 @@ function getShopPositions() {
 // Prefer a promotion the home fort doesn't offer yet, so the CPU works
 // through every promoted form. Falls back to any option once all are
 // unlocked, or for units with no home fort.
-function pickPromotion(unit, options) {
+export function pickPromotion(unit, options) {
   const home = unit.home;
   const tile = home && gameGrid[home.y]?.[home.x];
 
@@ -1284,7 +1191,7 @@ export function promotionShopChance(unit) {
 }
 
 // A middle-tier unit at level PROMO_MIN_LEVEL or higher with somewhere to promote to but no item.
-function needsPromotionItem(unit) {
+export function needsPromotionItem(unit) {
   return (
     Boolean(unit) &&
     !isPromoted(unit) &&
@@ -1319,14 +1226,14 @@ export function rollPromotionShop(unit) {
   if (!needsPromotionItem(unit)) return false;
   if (Math.random() >= promotionShopChance(unit)) return false;
 
-  unit.promoShop = true;
+  unit.promoShop = Date.now();   // queue order: oldest first
 
   return true;
 }
 
 const itemClasses = new Map();
 
-function createItemByName(name) {
+export function createItemByName(name) {
   if (itemClasses.size === 0) {
     for (const Cls of Object.values(Items)) {
       if (typeof Cls !== "function") continue;
@@ -1346,42 +1253,6 @@ function createItemByName(name) {
   const Cls = itemClasses.get(name);
 
   return Cls ? new Cls() : null;
-}
-
-// The item this unit should buy right now, or null if the errand is
-// over, impossible (inventory full) or unaffordable for now.
-function getPromotionErrand(unit) {
-  if (!unit.promoShop) return null;
-
-  if (!needsPromotionItem(unit)) {
-    unit.promoShop = false;   // promoted, or already holds the item
-    return null;
-  }
-
-  if ((unit.inventory?.length ?? 0) >= MAX_INVENTORY) return null;
-
-  const item = createItemByName(getPromotionItemName(unit.className));
-
-  if (!item) {
-    unit.promoShop = false;
-    return null;
-  }
-
-  return getGold(unit.team) >= item.worth ? item : null;
-}
-
-function buyPromotionItem(unit, item) {
-  if ((unit.inventory?.length ?? 0) >= MAX_INVENTORY) return false;
-  if (getGold(unit.team) < item.worth) return false;
-
-  setGold(unit.team, getGold(unit.team) - item.worth);
-  addItem(unit, item);
-
-  // The purchase is this unit's action. Step 1 of takeUnitTurn promotes
-  // it next turn, now that it holds the item.
-  unit.promoShop = false;
-
-  return true;
 }
 
 // Buys at a shop within reach, or walks toward one. Without `wait`, only
@@ -1944,7 +1815,7 @@ async function takeUnitTurn(unit, ctx) {
   const attackMode = getAi(unit) === "attack";
 
   // The single shop roll for this unit.
-  if (attackMode) rollShopTrips(unit);
+  if (attackMode) rollShopTrip(unit, position);
 
   const danger = attackMode ? getDangerTiles(unit) : NO_DANGER;
   const leave = attackMode && isSpawnTile(unit, position.x, position.y);
@@ -2050,44 +1921,36 @@ async function takeUnitTurn(unit, ctx) {
 
   if (!attackMode) return;
 
-  // 5. Shopping errands, in priority order: a promotion item, a new
-  // unit type, then a healing item. Only the unit errand waits for a
-  // busy shop.
-  const promoItem = getPromotionErrand(unit);
-  const unitName = promoItem ? null : getUnitErrand(unit);
+  // 5. Shopping trip: walk to a shop, then run the whole session.
+  if (unit.shopTrip) {
+    if (getGold(unit.team) < SHOP_MIN_GOLD) {
+      unit.shopTrip = false;
+    } else {
+      const result = await runShopErrand(
+        unit, position, moves, origins, danger, leave,
+        () => {
+          unit.shopTrip = false;
+          runCpuShopping(unit);
+        },
+        true
+      );
 
-  let buy = null;
+      if (result === "bought" || result === "walked") {
+        unit.shopWait = 0;
+        return;
+      }
 
-  if (promoItem) buy = () => buyPromotionItem(unit, promoItem);
-  else if (unitName) buy = () => buyTripUnit(unit, unitName);
-  else if (unit.shopTrip) buy = () => buyTripItem(unit);
+      if (result === "stay") {
+        unit.shopWait = (unit.shopWait ?? 0) + 1;
 
-  if (buy) {
-    const waits = Boolean(unitName);
-    const result = await runShopErrand(
-      unit, position, moves, origins, danger, leave, buy, waits
-    );
+        if (unit.shopWait <= MAX_SHOP_WAIT) return;
 
-    if (result === "bought" || result === "walked") {
-      unit.shopWait = 0;
-      return;
-    }
+        unit.shopWait = 0;
+        unit.shopTrip = false;
+      }
 
-    if (result === "stay" && waits) {
-      unit.shopWait = (unit.shopWait ?? 0) + 1;
-
-      if (unit.shopWait <= MAX_SHOP_WAIT) return;
-
-      // Waited too long: give the errand up.
-      unit.shopWait = 0;
-      unit.unitTrip = null;
-    }
-
-    // No shop can be reached at all: give up a purchase trip.
-    // ("blocked" keeps the errand and tries again next turn.)
-    if (result === "unreachable") {
-      if (unitName) unit.unitTrip = null;
-      else if (!promoItem) unit.shopTrip = null;
+      if (result === "unreachable") unit.shopTrip = false;
+      // "blocked" keeps the trip and tries again next turn.
     }
   }
 

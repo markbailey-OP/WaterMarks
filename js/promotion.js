@@ -27,7 +27,7 @@ const CLASS_ITEMS = {
   "Elysian Whip": ["PegasusKnight", "WyvernRider"],
   "Guiding Ring": ["Mage", "Monk", "Priest", "Cleric", 
           "Shaman", "Medium", "Troubadour"],
-  "Ocean Seal": ["Thief", "Pirate"]
+  "Ocean Seal": ["Thief", "Pirate", "Brigand"]
 };
 
 // True for the class crests and the Master Seal.
@@ -47,10 +47,12 @@ export function getPromotionItem(unit) {
 }
 
 // Middle-tier classes spend a promotion item. Monsters promote freely,
-// except Medium, which needs a Guiding Ring.
+// except Medium and Brigand, which need their item.
+const MONSTER_NEEDS_ITEM = new Set(["Medium", "Brigand"]);
+
 export const requiresPromotionItem = unit =>
   getClassTier(unit?.className) === 1 &&
-  (!isMonster(unit) || unit.className === "Medium");
+  (!isMonster(unit) || MONSTER_NEEDS_ITEM.has(unit.className));
 
 // Class names this unit can promote into right now.
 export function getPromotionOptions(unit) {

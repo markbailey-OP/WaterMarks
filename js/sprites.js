@@ -52,6 +52,7 @@ const CLASS_SPRITES = {
   Lord: ["Lord (Ephraim)"],
   GreatLord: ["Great Lord (Ephraim)"],
   Dancer: ["Dancer"],
+  SwordDancer: ["Prince"],
 
   Trainee: ["Man"],
   Recruit: ["Recruit"],

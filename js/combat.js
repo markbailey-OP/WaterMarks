@@ -258,13 +258,26 @@ const MONSTER_CLASSES = new Set([
   "Bonewalker", "Wight", "Bael", "ElderBael", "MautheDoog", "Gwyllgi",
   "Tarvos", "Maelduin", "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",
   "Gorgon", "GorgonEgg", "Cyclops", "DracoZombie", "DemonKing", "Entombed", 
-  "Revenant", "Initiate", "Medium", "Necromancer"
+  "Revenant", 
+  "Brigand", "Initiate", "Medium", "Necromancer"
 ]);
 
 export function isMonster(unit) {
   const cName = unit?.className ?? unit?.constructor?.name ?? unit?.name;
 
   return MONSTER_CLASSES.has(cName);
+}
+
+// Monster classes that "effective against monsters" does not apply to.
+const MONSTER_EFFECT_EXEMPT = new Set([
+  "Brigand", "Initiate", "Medium", "Necromancer"
+]);
+
+// True if monster-effective weapons and Slayer count this unit as a monster.
+export function isMonsterTarget(unit) {
+  const cName = unit?.className ?? unit?.constructor?.name ?? unit?.name;
+
+  return MONSTER_CLASSES.has(cName) && !MONSTER_EFFECT_EXEMPT.has(cName);
 }
 
 export function isEffective(weapon, defender) {
@@ -283,7 +296,7 @@ export function isEffective(weapon, defender) {
     if ((c === "armored" || c === "armoured" || c === "armor") && ARMORED_CLASSES.has(cName)) return true;
     if ((c === "flying" || c === "flier") && FLYING_CLASSES.has(cName)) return true;
     if (c === "dragon" && DRAGON_CLASSES.has(cName)) return true;
-    if (c === "monster" && MONSTER_CLASSES.has(cName)) return true;
+    if (c === "monster" && isMonsterTarget(defender)) return true;
   }
 
   const effectDesc = String(weapon.effect ?? "").toLowerCase();
@@ -291,7 +304,7 @@ export function isEffective(weapon, defender) {
   if ((effectDesc.includes("armoured") || effectDesc.includes("armored")) && ARMORED_CLASSES.has(cName)) return true;
   if (effectDesc.includes("flying") && FLYING_CLASSES.has(cName)) return true;
   if (effectDesc.includes("dragon") && DRAGON_CLASSES.has(cName)) return true;
-  if (effectDesc.includes("monster") && MONSTER_CLASSES.has(cName)) return true;
+  if (effectDesc.includes("monster") && isMonsterTarget(defender)) return true;
 
   return false;
 }
@@ -350,7 +363,7 @@ export function calculateCombat(
     (isIndirect && (weapon.name === "Light Brand" || weapon.name === "Wind Sword"));
   const isMagical = MAGICAL_WEAPONS.has(weapon.type) || Boolean(isMagicSword);
 
-    const usesMag = isMagical && attacker.mag != null;
+  const usesMag = isMagical && attacker.mag != null;
 
   const attackStat =
     (usesMag ? attacker.mag : (attacker.str ?? 0)) +
@@ -369,7 +382,7 @@ export function calculateCombat(
 
    // Weapon effectiveness. Slayer works like an effective weapon against
   // monsters: might x3. It does not stack with a weapon's own effectiveness.
-  const slayer = hasAbility(attacker, "slayer") && isMonster(defender);
+  const slayer = hasAbility(attacker, "slayer") && isMonsterTarget(defender);
   const effective = isEffective(weapon, defender) || slayer;
   const effectivenessMultiplier = effective ? 3 : 1;
 

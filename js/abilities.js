@@ -1,5 +1,6 @@
 import { gameGrid } from "./gameState.js";
 import { scaledLevel } from "./exp.js";
+import { isImmobile } from "./status.js";
 import {
   MAX_INVENTORY,
   addItem,
@@ -12,6 +13,9 @@ import {
 
 // Class name -> abilities. Add new classes and abilities here.
 const CLASS_ABILITIES = {
+  Dancer: ["dance"],
+  SwordDancer: ["dance"],
+  Brigand: ["steal", "pick"],
   Thief: ["steal", "pick"],
   Rogue: ["steal", "pass", "pick"],
   Assassin: ["pass", "silencer"],
@@ -131,5 +135,43 @@ export function rollGreatShield(defender, attacker) {
 
 export function rollPierce(unit) {
   return hasAbility(unit, "pierce") && roll(levelChance(unit));
+}
+
+// ==========================================
+// DANCE
+// ==========================================
+
+// Adjacent allies that have already acted and could act again.
+export function getDanceTargets(unit, x, y) {
+  if (!hasAbility(unit, "dance")) return [];
+
+  const targets = [];
+
+  for (const [dx, dy] of DIRECTIONS) {
+    const other = gameGrid[y + dy]?.[x + dx]?.unit;
+
+    if (
+      other &&
+      other !== unit &&
+      other.team === unit.team &&
+      other.hasMoved &&
+      !isImmobile(other)
+    ) {
+      targets.push({ unit: other, x: x + dx, y: y + dy });
+    }
+  }
+
+  return targets;
+}
+
+export const canDance = (unit, x, y) => getDanceTargets(unit, x, y).length > 0;
+
+// Gives the ally another action.
+export function danceFor(target) {
+  if (!target) return false;
+
+  target.hasMoved = false;
+
+  return true;
 }
 

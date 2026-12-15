@@ -612,7 +612,13 @@ export const CLASS_DATA = {
     base: [20, 5, 1, 5, 3, 0, 5, 12],
     growth: [82, 50, 30, 20, 15, 20, 13],
     terrFactor: "fighter",
-    ranks: { axe: "D" }
+    ranks: { axe: "D" },
+    promotionGains: {
+      Berserker: { hp: 4, str: 2, skl: 5, spd: 2,
+        def: 3, res: 0, con: 1, move: 1 },
+      Assassin: { hp: 2, str: 1, skl: 2, spd: 3,
+        def: 1, res: 2, con: 0, move: 1 }
+    }
   },
 
   Pirate: {
