@@ -98,7 +98,7 @@ function canBuyUnit(team, className) {
   const needsUnlock =
     PROMOTION_ONLY.has(className) ||
     isPromoted({ className }) ||
-	(monster && className === "Brigand" ||
+	(monster && className === "Brigand") ||
     (monster && getClassTier(className) >= 1);
 
   return needsUnlock ? isUnitUnlocked(team, className) : true;
