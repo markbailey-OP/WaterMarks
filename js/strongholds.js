@@ -40,7 +40,7 @@ const TRAINEES = ["Recruit", "Journeyman", "Trainee"];
 
 // Base (unpromoted) monster classes CPU monster armies can reinforce.
 // Promoted forms are added per-fort via addPromotedClassToFort when a unit promotes.
-const BASE_MONSTERS = ["Revenant", "Bonewalker", "Initiate"];
+const BASE_MONSTERS = ["Revenant", "Bonewalker", "BoneArcher", "Initiate"];
 
 // Default reinforcement pool by roster type (TEAM_ROSTERS in the map).
 const ROSTER_POOLS = { human: TRAINEES, monster: BASE_MONSTERS };

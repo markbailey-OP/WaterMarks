@@ -258,7 +258,7 @@ const MONSTER_CLASSES = new Set([
   "Bonewalker", "Wight", "Bael", "ElderBael", "MautheDoog", "Gwyllgi",
   "Tarvos", "Maelduin", "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",
   "Gorgon", "GorgonEgg", "Cyclops", "DracoZombie", "DemonKing", "Entombed", 
-  "Revenant", 
+  "Revenant", "BoneArcher", "ArcherWight", "ACyclops", "SCyclops",
   "Brigand", "Initiate", "Medium", "Necromancer"
 ]);
 

@@ -33,6 +33,7 @@ const CLASS_POWER = {
   Entombed: 1,
   Revenant: 1,
   Bonewalker: 1,
+  BoneArcher: 1,
 
   Cleric: 2,
   Soldier: 2,
@@ -57,7 +58,7 @@ const PROMOTED_CLASSES = new Set([
   "Necromancer",
   "ElderBael", "Gwyllgi",
   "Maelduin", "ArchMogall", "Deathgoyle",
-  "Cyclops", "Gorgon"
+  "Cyclops", "ACyclops", "SCyclops", "Gorgon"
 ]);
 
 const PROMOTED_BONUS_40 = new Set([
@@ -74,7 +75,8 @@ const TRAINEE_CLASSES = new Set([
   "Trainee",
   "Initiate",
   "Revenant",
-  "Bonewalker"
+  "Bonewalker",
+  "BoneArcher"
 ]);
 
 export const WEAPON_RANK_THRESHOLDS = {

@@ -741,7 +741,6 @@ export const CLASS_DATA = {
     ranks: {},
     promotionGains: {
       Entombed: { hp: 10, str: 1, skl: 0, spd: 1, def: 0, res: 0, con: 0, move: 1 },
-      Mogall: { hp: 0, mag: 0, skl: 2, spd: 2, def: 2, res: 4, con: 0, move: 1 },
       Bael: { hp: 0, str: 2, skl: 3, spd: 3, def: 4, res: 1, con: 4, move: 1 },
       MautheDoog: { hp: 0, str: 1, skl: 5, spd: 5, def: 2, res: 0, con: 0, move: 3 }
     }
@@ -764,7 +763,7 @@ export const CLASS_DATA = {
     code: "BW",
     stat: "str",
     base: [14, 4, 2, 3, 3, 0, 4, 7],
-    growth: [80, 50, 30, 20, 10, 12, 15],
+    growth: [80, 50, 30, 20, 10, 15, 12],
     ranks: { sword: "E", lance: "E" },
     promotionGains: {
       Wight: { hp: 4, str: 3, skl: 3, spd: 3, def: 2, res: 2, con: 2, move: 1 },
@@ -781,10 +780,36 @@ export const CLASS_DATA = {
     caps: { hp: 60, str: 24, skl: 28, spd: 26,
       lck: 30, def: 22, res: 23, move: 15, con: 25 },
     ranks: { sword: "C", lance: "C" },
-    promotionGains: {
-      Cyclops: { hp: 8, str: 1, skl: 0, spd: 0, def: 5, res: 0, con: 5, move: 0 }
-    }
+	promotionGains: {
+	  SCyclops: { hp: 8, str: 1, skl: 0, spd: 0, def: 5, res: 0, con: 5, move: 0 }
+	}
   },
+  
+  BoneArcher: {
+	  code: "BAR",
+	  stat: "str",
+	  base: [14, 3, 3, 3, 3, 0, 4, 7],
+	  growth: [80, 50, 30, 20, 10, 12, 15],
+	  ranks: { bow: "E" },
+	  promotionGains: {
+	    ArcherWight: { hp: 4, str: 3, skl: 3, spd: 3, def: 2, res: 2, con: 2, move: 1 },
+	    Mogall: { hp: 1, mag: 0, skl: 2, spd: 2, def: 2, res: 4, con: 0, move: 1 }
+	  }
+	},
+
+	ArcherWight: {
+	  code: "AW",
+	  stat: "str",
+	  base: [21, 7, 6, 6, 5, 2, 5, 9],
+	  growth: [65, 25, 25, 20, 10, 15, 22],
+	  caps: { hp: 60, str: 24, skl: 28, spd: 26,
+	    lck: 30, def: 22, res: 23, move: 15, con: 25 },
+	  ranks: { bow: "C" },
+	  promotionGains: {
+	    Maelduin: { hp: 4, str: 2, skl: 2, spd: 2, def: 2, res: 3, con: 2, move: 1 },
+	    ACyclops: { hp: 8, str: 1, skl: 0, spd: 0, def: 5, res: 0, con: 5, move: 0 }
+	  }
+	},
 
   Bael: {
     code: "BA",
@@ -815,12 +840,34 @@ export const CLASS_DATA = {
     code: "CY",
     stat: "str",
     base: [40, 8, 5, 6, 13, 0, 5, 16],
-    growth: [95, 30, 35, 25, 10, 24, 25],
+    growth: [95, 30, 35, 25, 30, 24, 25],
     terrFactor: "fighter",
     caps: { hp: 60, str: 29, skl: 29, spd: 28,
       lck: 30, def: 30, res: 25, move: 15, con: 25 },
     ranks: { axe: "A" }
   },
+  
+  ACyclops: {
+  code: "ACY",
+  stat: "str",
+  base: [40, 8, 5, 6, 13, 0, 5, 16],
+  growth: [95, 30, 35, 25, 30, 24, 25],
+  terrFactor: "fighter",
+  caps: { hp: 60, str: 29, skl: 29, spd: 28,
+    lck: 30, def: 30, res: 25, move: 15, con: 25 },
+  ranks: { bow: "A" }
+},
+
+SCyclops: {
+  code: "SCY",
+  stat: "str",
+  base: [40, 8, 5, 6, 13, 0, 5, 16],
+  growth: [95, 30, 35, 25, 30, 24, 25],
+  terrFactor: "fighter",
+  caps: { hp: 60, str: 29, skl: 29, spd: 28,
+    lck: 30, def: 30, res: 25, move: 15, con: 25 },
+  ranks: { sword: "A" }
+},
 
   MautheDoog: {
     code: "MD",
@@ -1101,9 +1148,13 @@ export const Revenant = createUnitClass("Revenant", CLASS_DATA.Revenant);
 export const Entombed = createUnitClass("Entombed", CLASS_DATA.Entombed);
 export const Bonewalker = createUnitClass("Bonewalker", CLASS_DATA.Bonewalker);
 export const Wight = createUnitClass("Wight", CLASS_DATA.Wight);
+export const BoneArcher = createUnitClass("BoneArcher", CLASS_DATA.BoneArcher);
+export const ArcherWight = createUnitClass("ArcherWight", CLASS_DATA.ArcherWight);
 export const Bael = createUnitClass("Bael", CLASS_DATA.Bael);
 export const ElderBael = createUnitClass("ElderBael", CLASS_DATA.ElderBael);
 export const Cyclops = createUnitClass("Cyclops", CLASS_DATA.Cyclops);
+export const ACyclops = createUnitClass("ACyclops", CLASS_DATA.ACyclops);
+export const SCyclops = createUnitClass("SCyclops", CLASS_DATA.SCyclops);
 export const MautheDoog = createUnitClass("MautheDoog", CLASS_DATA.MautheDoog);
 export const Gwyllgi = createUnitClass("Gwyllgi", CLASS_DATA.Gwyllgi);
 export const Tarvos = createUnitClass("Tarvos", CLASS_DATA.Tarvos);
