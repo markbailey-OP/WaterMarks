@@ -118,15 +118,15 @@ export const FORT_LISTS = [
     slots: ["Initiate", "Revenant"], maxSlots: 3 },
   { x: 11, y: 18, units: ["Initiate", "Revenant"], 
 	slots: ["Initiate", "Revenant"], maxSlots: 3 },
-  { x: 8, y: 17, units: ["Revenant", "Bonewalker"],
-	slots: ["Revenant", "Bonewalker"], maxSlots: 3 },
-  { x: 9, y: 17, units: ["Revenant", "Bonewalker"],
-	slots: ["Bonewalker", "Revenant"], maxSlots: 3 },
-  { x: 10, y: 17, units: ["Revenant", "Bonewalker"],
-	slots: ["Bonewalker", "Revenant"], maxSlots: 3 },
-  { x: 11, y: 17, units: ["Revenant", "Bonewalker"],
-	slots: ["Revenant", "Bonewalker"], maxSlots: 3 },
-];
+  { x: 8, y: 17, units: ["Revenant", "Bonewalker", "BoneArcher"],
+	slots: ["Revenant", "BoneArcher", "Bonewalker"], maxSlots: 3 },
+  { x: 9, y: 17, units: ["Revenant", "Bonewalker", "BoneArcher"],
+	slots: ["Bonewalker", "Revenant", "BoneArcher"], maxSlots: 3 },
+  { x: 10, y: 17, units: ["Revenant", "Bonewalker", "BoneArcher"],
+	slots: ["Bonewalker", "Revenant", "BoneArcher"], maxSlots: 3 },
+  { x: 11, y: 17, units: ["Revenant", "Bonewalker", "BoneArcher"],
+	slots: ["Revenant", "BoneArcher", "Bonewalker"], maxSlots: 3 },
+]; 
 
 // Starting units:
 // - Lords start on their throne tiles.
@@ -147,12 +147,12 @@ export const STARTING_UNITS = [
   // Team 2 (Red)
   { x: 10, y: 19, unit: "Lord", team: 2 },
   
-  { x: 8, y: 17, unit: "Bonewalker", team: 2 },
-  { x: 9, y: 17, unit: "Revenant", team: 2 },
+  { x: 8, y: 17, unit: "Revenant", team: 2 },
+  { x: 9, y: 17, unit: "Bonewalker", team: 2 },
   { x: 8, y: 18, unit: "Initiate", team: 2 },
   { x: 11, y: 18, unit: "Initiate", team: 2 },
-  { x: 10, y: 17, unit: "Revenant", team: 2 },
-  { x: 11, y: 17, unit: "Bonewalker", team: 2 },
+  { x: 10, y: 17, unit: "Bonewalker", team: 2 },
+  { x: 11, y: 17, unit: "Revenant", team: 2 },
   
     // Team 3 (Green), CPU defend
   { x: 19,  y: 0,  unit: "Berserker", team: 3, level: 1, ai: "defend",
