@@ -96,13 +96,13 @@ function canBuyUnit(team, className) {
   if (monster !== (getRosterType(team) === "monster")) return false;
 
   const needsUnlock =
-   PROMOTION_ONLY.has(className) ||
-   isPromoted({ className }) ||
-   (
-     monster &&
-     getClassTier(className) >= 1 &&
-     className !== "Brigand"
-   );
+  PROMOTION_ONLY.has(className) ||
+  isPromoted({ className }) ||
+  (
+    monster &&
+    getClassTier(className) >= 1 &&
+    className !== "Brigand"
+  );
 
   return needsUnlock ? isUnitUnlocked(team, className) : true;
 }
