@@ -40,7 +40,8 @@ import {
   getDestroyableCave,
   destroyCave,
   getSlots,
-  isSlotFilled
+  isSlotFilled,
+  getTeamClassCount
 } from "./strongholds.js";
 import { 
   getPromotionOptions, 
@@ -1160,22 +1161,12 @@ function getShopPositions() {
 // PROMOTION SHOPPING
 // ==========================================
 
-// Prefer a promotion the home fort doesn't offer yet, so the CPU works
-// through every promoted form. Falls back to any option once all are
-// unlocked, or for units with no home fort.
+// Takes the promotion the team holds the fewest of (forts offering it plus
+// loose units), so each branch ends up with a different promoted class.
 export function pickPromotion(unit, options) {
-  const home = unit.home;
-  const tile = home && gameGrid[home.y]?.[home.x];
-
-  const offered = tile && tile.owner === unit.team
-    ? getAvailableUnits(unit.team, tile)
-    : null;
-
-  const missing = offered
-    ? options.filter(name => !offered.includes(name))
-    : [];
-
-  const pool = missing.length > 0 ? missing : options;
+  const count = name => getTeamClassCount(unit.team, name);
+  const least = Math.min(...options.map(count));
+  const pool = options.filter(name => count(name) === least);
 
   return pool[Math.floor(Math.random() * pool.length)];
 }

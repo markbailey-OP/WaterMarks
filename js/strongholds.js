@@ -619,6 +619,200 @@ function getCounterMultiplier(team, className) {
   return 1;
 }
 
+// ==========================================
+// CLASS LINEAGES (read from CLASS_DATA's promotion gains)
+// ==========================================
+
+let lineage = null;
+
+function getLineage() {
+  if (lineage) return lineage;
+
+  const children = {};
+  const parents = {};
+
+  for (const [name, data] of Object.entries(Units.CLASS_DATA)) {
+    for (const to of Object.keys(data.promotionGains ?? {})) {
+      (children[name] ??= []).push(to);
+      (parents[to] ??= []).push(name);
+    }
+  }
+
+  const rootCache = new Map();
+  const leafCache = new Map();
+
+  // The trainee classes this class can come from (itself if it has none).
+  const rootsOf = name => {
+    if (!rootCache.has(name)) {
+      const up = parents[name] ?? [];
+
+      rootCache.set(
+        name,
+        new Set(up.length ? up.flatMap(p => [...rootsOf(p)]) : [name])
+      );
+    }
+
+    return rootCache.get(name);
+  };
+
+  // The promoted classes this class can end up as.
+  const leavesOf = name => {
+    if (!leafCache.has(name)) {
+      const set = new Set();
+
+      if (getClassTier(name) === 2) {
+        set.add(name);
+      } else {
+        for (const child of children[name] ?? []) {
+          for (const leaf of leavesOf(child)) set.add(leaf);
+        }
+      }
+
+      leafCache.set(name, set);
+    }
+
+    return leafCache.get(name);
+  };
+
+  const descendantsOf = name => {
+    const out = new Set();
+    const walk = n => {
+      for (const child of children[n] ?? []) {
+        if (out.has(child)) continue;
+        out.add(child);
+        walk(child);
+      }
+    };
+
+    walk(name);
+
+    return out;
+  };
+
+  lineage = { children, rootsOf, leavesOf, descendantsOf };
+
+  return lineage;
+}
+
+// ==========================================
+// TEAM-WIDE CLASS COUNTS (CPU)
+// ==========================================
+
+const teamFortTiles = team => {
+  const list = [];
+
+  forEachTile(tile => {
+    if (tile.name === "Fort" && tile.owner === team) list.push(tile);
+  });
+
+  return list;
+}
+
+// Forts offering the class, plus living units of it with no home fort.
+export function getTeamClassCount(team, className) {
+  let count = teamFortTiles(team)
+    .filter(tile => getAvailableUnits(team, tile).includes(className)).length;
+
+  forEachTile(tile => {
+    const unit = tile.unit;
+
+    if (unit && unit.team === team && unit.className === className && !unit.home) {
+      count++;
+    }
+  });
+
+  return count;
+}
+
+const teamOffers = (team, className) =>
+  isUnitUnlocked(team, className) || getTeamClassCount(team, className) > 0;
+
+// Promoted classes reachable from the team's default roster.
+function promotedPoolSize(team) {
+  const { leavesOf } = getLineage();
+  const all = new Set();
+
+  for (const root of getDefaultUnitsForTeam(team)) {
+    for (const leaf of leavesOf(root)) all.add(leaf);
+  }
+
+  return all.size;
+}
+
+// Slots across the team's forts that hold this class, skipping one slot.
+function countTeamSlots(team, className, skipTile = null, skipIndex = -1) {
+  let count = 0;
+
+  for (const tile of teamFortTiles(team)) {
+    getSlots(tile).forEach((name, index) => {
+      if (name === className && !(tile === skipTile && index === skipIndex)) {
+        count++;
+      }
+    });
+  }
+
+  return count;
+}
+
+// The classes one slot may roll, strictest rules first. A weaker tier is
+// used only when the stricter one leaves nothing, so a fort is never left
+// short while any class is available.
+function slotCandidates(tile, index, options, taken) {
+  const team = tile.owner;
+  const { children, rootsOf, leavesOf, descendantsOf } = getLineage();
+  const slots = getSlots(tile);
+  const offered = new Set(getAvailableUnits(team, tile));
+
+  const totalSlots = teamFortTiles(team)
+    .reduce((sum, t) => sum + getMaxSlots(t), 0);
+  const capLifted = totalSlots > promotedPoolSize(team);
+
+  const heldRoots = new Set();
+
+  slots.forEach((name, i) => {
+    if (i === index || !name) return;
+    for (const root of rootsOf(name)) heldRoots.add(root);
+  });
+
+  const conflicts = name => [...rootsOf(name)].some(root => heldRoots.has(root));
+
+  const capped = name =>
+    !capLifted &&
+    countTeamSlots(team, name, tile, index) >= Math.max(1, leavesOf(name).size);
+
+  const redundant = name => {
+    const kids = children[name] ?? [];
+
+    if ([...descendantsOf(name)].some(d => offered.has(d))) return true;
+
+    return kids.length > 0 && kids.every(kid => teamOffers(team, kid));
+  };
+
+  const free = options.filter(name => !taken.has(name));
+
+  const tiers = [
+    name => !redundant(name) && !capped(name) && !conflicts(name),
+    name => !capped(name) && !conflicts(name),
+    name => !conflicts(name),
+    () => true
+  ];
+
+  for (const test of tiers) {
+    const pool = free.filter(test);
+
+    if (pool.length > 0) return pool;
+  }
+
+  return [];
+}
+
+// Promoted classes reachable from this class that the team doesn't hold yet.
+function uncollectedLeaves(team, className) {
+  const { leavesOf } = getLineage();
+
+  return [...leavesOf(className)].filter(leaf => !teamOffers(team, leaf)).length;
+}
+
 function pickWeighted(entries) {
   const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
   let roll = Math.random() * total;
@@ -646,6 +840,7 @@ function pickClass(team, tile, options) {
       name,
       weight:
         (1 + (best - level) * VARIETY_BIAS) *
+        (1 + uncollectedLeaves(team, name)) *
         getCounterMultiplier(team, name)
     }))
   );
@@ -696,9 +891,11 @@ function fillCpuSlots(tile, position) {
     if (index === lock || isSlotFilled(tile, position, index)) return;
 
     const taken = new Set(slots.filter((name, i) => i !== index && name));
-    const choices = cpuSpawnOptions(
+    const choices = slotCandidates(
       tile,
-      options.filter(name => !taken.has(name))
+      index,
+      options,
+      taken
     );
 
     slots[index] = choices.length > 0
