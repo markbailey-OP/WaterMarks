@@ -4,6 +4,7 @@ import { getStatusList, hasStatus, cureScore } from "../status.js";
 import { fogOn, getViewTeam, makeVisionTest } from "../fog.js";
 import { getMovementCost } from "../pathfinding.js";
 import { isDoor, canPassDoor } from "../doors.js";
+import { canCrewBallista } from "../inventory.js";
 
 // ==========================================
 // SHARED RANGE HELPERS
@@ -145,9 +146,8 @@ export function getAttackTiles(unit, origins) {
       if (!ballista || !isBallistaWeapon(ballista)) continue;
       if (Number.isFinite(ballista.uses) && ballista.uses <= 0) continue;
 
-      // Only archers/snipers can crew; skip others.
-      const className = unit.className;
-      if (className !== "Archer" && className !== "Sniper") continue;
+      // Only crew classes can man it; skip others.
+      if (!canCrewBallista(unit)) continue;
 
       const range = getItemRange(ballista);
       if (!range) continue;

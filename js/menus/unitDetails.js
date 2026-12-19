@@ -165,7 +165,29 @@ function getPanel() {
   panel.id = "unitDetailsPanel";
   panel.style.display = "none";
 
-  (document.getElementById("gameArea") ?? document.body).appendChild(panel);
+  // Layout is set here so the panel always overlays the game area,
+  // whatever the stylesheet does.
+  Object.assign(panel.style, {
+    position: "absolute",
+    top: "0",
+    right: "0",
+    bottom: "0",
+    left: "0",
+    zIndex: "2500",
+    boxSizing: "border-box",
+    gridTemplateColumns: "minmax(110px, 34%) minmax(0, 1fr)",
+    overflow: "hidden"
+  });
+
+  const area = document.getElementById("gameArea") ?? document.body;
+
+  // The panel is placed relative to the game area, so make sure it is a
+  // positioned box.
+  if (getComputedStyle(area).position === "static") {
+    area.style.position = "relative";
+  }
+
+  area.appendChild(panel);
 
   return panel;
 }
