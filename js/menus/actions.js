@@ -38,13 +38,12 @@ export const ACTION_LABELS = {
   ballista: "BALLISTA",
   "exit-ballista": "EXIT",
   items: "ITEMS",
-  stats: "STATS",
   retreat: "RETREAT",
   wait: "WAIT"
 };
 
 // What a unit that can't act (an enemy, or one that already moved) offers.
-export const VIEW_ACTIONS = ["items", "stats"];
+export const VIEW_ACTIONS = ["items"];
 
 // The actions available to `unit` standing on (x, y), in menu order.
 //   moved:  true when the unit has just moved there and the move can still
@@ -69,7 +68,6 @@ export function getActionIds(unit, x, y, { moved = false, canAct = true } = {}) 
     ["ballista", !unit.inBallista && tileHasUsableBallista(x, y, unit)],
     ["exit-ballista", Boolean(unit.inBallista)],
     ["items", true],
-    ["stats", true],
     ["retreat", !moved && !isLord(unit)],
     ["wait", true]
   ];

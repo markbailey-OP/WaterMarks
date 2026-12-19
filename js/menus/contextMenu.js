@@ -1,9 +1,6 @@
 import { pushInputContext, popInputContext } from "../input.js";
 import { endTurn } from "./turnMenu.js";
-import {
-  openUnitStats,
-  openUnitItems
-} from "./unitMenu.js";
+import { openUnitItems } from "./unitMenu.js";
 import { 
   gameGrid, 
   gameCursor, 
@@ -89,10 +86,6 @@ function showRootMenu() {
 
   const unitOptions = contextUnit
     ? `
-      <button type="button" data-action="check-stats">
-        CHECK STATS
-      </button>
-
       <button type="button" data-action="check-items">
         CHECK ITEMS
       </button>
@@ -411,15 +404,6 @@ function handleAction(action, button = null) {
       selectedOptionIndex = fortSlot;
       showFortMenu(true);
       break;
-
-    // ...existing cases unchanged
-    case "check-stats": {
-  const unit = contextUnit;
-
-  closeContextMenu();
-  openUnitStats(unit, () => openContextMenu(unit));
-  break;
-}
 
 case "check-items": {
   const unit = contextUnit;

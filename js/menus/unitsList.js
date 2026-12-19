@@ -151,10 +151,10 @@ function compare(a, b) {
   return (a > b) - (a < b);
 }
 
-function sortEntries() {
+function sortList(list) {
   const column = COLUMNS[sortKey];
 
-  entries.sort((a, b) => {
+  return list.sort((a, b) => {
     const result =
       compare(column.sort(a.unit), column.sort(b.unit)) * sortDir;
 
@@ -165,6 +165,15 @@ function sortEntries() {
       a.x - b.x
     );
   });
+}
+
+function sortEntries() {
+  sortList(entries);
+}
+
+// A team's units in the order the UNITS panel last used (default: class).
+export function getOrderedUnits(team) {
+  return sortList(collectEntries(team));
 }
 
 function sortBy(key) {
@@ -379,8 +388,6 @@ export function openUnitsList(team, onBack = null) {
   rowIndex = 0;
   colIndex = 0;
 
-  sortKey = "class";
-  sortDir = 1;
   sortEntries();
 
   getPanel().style.display = "flex";
