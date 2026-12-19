@@ -981,10 +981,11 @@ SCyclops: {
   DracoZombie: {
     code: "DZ",
     stat: "str",
-    base: [53, 1, 0, 1, 0, 3, 5, 25],
-    growth: [100, 0, 0, 0, 0, 0, 0],
-    caps: { hp: 60, str: 50, skl: 50, spd: 50,
-      lck: 30, def: 50, res: 50, move: 15, con: 25 },
+    base: [20, 0, 0, 2, 1, 1, 6, 25],
+    growth: [130, 90, 85, 65, 30, 150, 30],
+    terrFactor: "flier",
+    caps: { hp: 60, str: 20, skl: 20, spd: 20,
+      lck: 30, def: 20, res: 20, move: 15, con: 25 },
     ranks: {}
   },
 

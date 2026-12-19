@@ -32,6 +32,8 @@ import {
 } from "./menus/staffMenu.js";
 import { TILE_SIZE } from "./map.js";
 import { openUnitMenu } from "./menus/unitMenu.js";
+import { getOrderedUnits } from "./menus/unitsList.js";
+import { openUnitDetails } from "./menus/unitDetails.js";
 import { openContextMenu } from "./menus/contextMenu.js";
 import { requestMove } from "./menus/movementMenu.js";
 import { getActiveAttack } from "./menus/attackState.js";
@@ -238,8 +240,8 @@ export class Cursor {
     }
   }
   
-    // LT / RT: jump to the next / previous unit on the current side that
-  // can still act. Units are ordered by row, then column.
+  // LT: jump to the next unit on the current side that can still act, in
+  // the order the UNITS panel is sorted. step is 1 (next) or -1 (previous).
   jumpToUnit(step) {
     if (
       sel.bool ||
@@ -251,28 +253,47 @@ export class Cursor {
       return;
     }
 
-    const spots = [];
+    const ordered = getOrderedUnits(side);
+    const count = ordered.length;
 
-    for (let y = 0; y < gameGrid.length; y++) {
-      for (let x = 0; x < gameGrid[y].length; x++) {
-        const unit = gameGrid[y][x]?.unit;
+    if (count === 0) return;
 
-                if (unit && unit.team === side && !unit.hasMoved && !isImmobile(unit)) {
-          spots.push({ x, y, order: y * 1000 + x });
-        }
+    const here = ordered.findIndex(
+      entry => entry.x === this.x && entry.y === this.y
+    );
+
+    // With no unit under the cursor, start just before the first entry
+    // (or just after the last when going backwards).
+    const start = here === -1 ? (step > 0 ? -1 : 0) : here;
+
+    for (let i = 1; i <= count; i++) {
+      const entry = ordered[(((start + step * i) % count) + count) % count];
+
+      if (!entry.unit.hasMoved && !isImmobile(entry.unit)) {
+        this.moveToTarget(entry);
+        return;
       }
     }
+  }
+  
+    // RT: open the details panel for the unit under the cursor (yours or an
+  // enemy's). Ignored while a unit is selected or a menu is open.
+  inspectUnit() {
+    if (
+      sel.bool ||
+      this.isChoosingAttackTarget() ||
+      this.isChoosingStaffTarget() ||
+      document.getElementById("attackMenu")?.style.display === "block" ||
+      document.getElementById("unitMenu")?.style.display === "block"
+    ) {
+      return;
+    }
 
-    if (spots.length === 0) return;
+    const unit = gameGrid[this.y]?.[this.x]?.unit;
 
-    const here = this.y * 1000 + this.x;
+    if (!unit || isUnitHidden(unit, this.x, this.y)) return;
 
-    const target = step > 0
-      ? spots.find(s => s.order > here) ?? spots[0]
-      : [...spots].reverse().find(s => s.order < here) ??
-        spots[spots.length - 1];
-
-    this.moveToTarget(target);
+    openUnitDetails(unit);
   }
 
   // ==========================================

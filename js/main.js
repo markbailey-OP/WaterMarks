@@ -448,8 +448,8 @@ function boot() {
     right: () => gameCursor?.move("right"),
     select: () => gameCursor?.select(),
     back: () => gameCursor?.back(),
-    lt: () => gameCursor?.jumpToUnit(-1),
-    rt: () => gameCursor?.jumpToUnit(1)
+    lt: () => gameCursor?.jumpToUnit(1),
+    rt: () => gameCursor?.inspectUnit()
   });
 
   attachKeyboard();

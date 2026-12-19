@@ -323,6 +323,50 @@ export function getSRankBonus(unit, weapon) {
 }
 
 // ==========================================
+// DISPLAY STATS (item screen preview, no enemy or terrain)
+// ==========================================
+
+// Atk, Crit, Hit and Avoid for `unit` holding `weapon` (null = unarmed).
+// Atk is Str or Mag plus the weapon's might. Crit and Hit are the full
+// chances before the enemy's Luck and Avoid. Avoid is the chance to dodge.
+export function getCombatStats(unit, weapon = null) {
+  if (!unit) return null;
+
+  const spd = calculateAttackSpeed(unit, weapon);
+  const lck = (unit.lck ?? 0) + getWeaponStatBonus(weapon, "lck");
+  const skl = (unit.skl ?? 0) + getWeaponStatBonus(weapon, "skl");
+  const avoid = spd * 2 + lck;
+
+  if (!weapon || !isWeapon(weapon)) {
+    return { atk: null, crit: null, hit: null, avoid };
+  }
+
+  const magical =
+    MAGICAL_WEAPONS.has(weapon.type) || weapon.name === "Runesword";
+  const usesMag = magical && unit.mag != null;
+
+  const atk =
+    (usesMag ? unit.mag : (unit.str ?? 0)) +
+    getWeaponStatBonus(weapon, usesMag ? "mag" : "str") +
+    (weapon.might ?? 0);
+
+  const hit =
+    (weapon.hit ?? 0) + skl * 2 + Math.floor(lck / 2) +
+    getSRankBonus(unit, weapon);
+
+  const crit =
+    (weapon.crit ?? 0) + Math.floor(skl / 2) +
+    getClassCritBonus(unit) + getSRankBonus(unit, weapon);
+
+  return {
+    atk,
+    crit: Math.max(0, crit),
+    hit: Math.max(0, hit),
+    avoid
+  };
+}
+
+// ==========================================
 // DEVIL AXE (recoil)
 // ==========================================
 
