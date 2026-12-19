@@ -429,11 +429,13 @@ export function isBallista(item) {
   return Boolean(item && /ballista/i.test(item.name ?? ""));
 }
 
+// Classes that can man a ballista.
+export const BALLISTA_CREW = new Set([
+  "Archer", "Sniper", "BoneArcher", "ArcherWight", "ACyclops"
+]);
+
 export function canCrewBallista(unit) {
-  return Boolean(
-    unit &&
-    (unit.className === "Archer" || unit.className === "Sniper")
-  );
+  return Boolean(unit && BALLISTA_CREW.has(unit.className));
 }
 
 // Tile has a ballista the unit can enter (same team occupancy is not required to enter).
