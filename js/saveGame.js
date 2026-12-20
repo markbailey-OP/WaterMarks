@@ -18,7 +18,8 @@ import {
   setUnlockedUnits,
   getPromotionSources,
   setPromotionSources,
-  claimMissingSlots
+  claimMissingSlots,
+  assignCaveIndexes
 } from "./strongholds.js";
 import { 
   isCpuSide,
@@ -29,6 +30,7 @@ import { createTerrainByName } from "./map.js";
 import { setMapDirty } from "./gameArea.js";
 import { getActiveAttack, getPendingMove } from "./menus/attackState.js";
 import { showToast } from "./utils.js";
+import { getStatsSave, setStatsSave } from "./stats.js";
 
 // ==========================================
 // FORMAT
@@ -133,6 +135,7 @@ export function serializeGame() {
     humans: getHumanTeams(),
     unlocked: getUnlockedUnits(),
     promotionSources: getPromotionSources(),
+    stats: getStatsSave(),
     cursor: gameCursor ? { x: gameCursor.x, y: gameCursor.y } : null,
     map: gameGrid.map(row => row.map(serializeTile))
   };
@@ -258,6 +261,7 @@ export function restoreGame(data) {
 }
 
   claimMissingSlots(); 
+  assignCaveIndexes();
 
   for (let team = 1; team <= TEAM_COUNT; team++) {
     const gold = Number(data.gold?.[team]);
@@ -267,6 +271,7 @@ export function restoreGame(data) {
 
   setUnlockedUnits(data.unlocked);
   setPromotionSources(data.promotionSources);
+  setStatsSave(data.stats);
   setRules(data.rules);
   setControllers(
   Array.isArray(data.humans)

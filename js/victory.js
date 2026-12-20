@@ -1,5 +1,6 @@
 import { gameGrid, rules, TEAM_NAMES, TEAM_COLORS } from "./gameState.js";
 import { pushInputContext, popInputContext } from "./input.js";
+import { openStatsScreen } from "./menus/statsScreen.js";
 
 // ==========================================
 // WIN RULES
@@ -146,8 +147,13 @@ function showGameOver(result) {
     const small = overlay.classList.toggle("victory-minimized");
     viewButton.textContent = small ? "SHOW RESULT" : "VIEW MAP";
   });
+  
+  const statsButton = document.createElement("button");
+  statsButton.type = "button";
+  statsButton.textContent = "STATS";
+  statsButton.addEventListener("click", () => openStatsScreen(result));
 
-  box.append(title, detail, viewButton, menuButton);
+  box.append(title, detail, statsButton, viewButton, menuButton);
   overlay.appendChild(box);
   document.body.appendChild(overlay);
 
@@ -156,6 +162,7 @@ function showGameOver(result) {
     up() {}, down() {}, left() {}, right() {}, back() {}, lt() {}, rt() {},
     select: () => menuButton.click()
   });
+  openStatsScreen(result);
 }
 
 function endGame(result) {

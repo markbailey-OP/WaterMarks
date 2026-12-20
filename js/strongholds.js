@@ -33,6 +33,8 @@ import { showToast } from "./utils.js";
 import { reportCapture, reportDestroyed } from "./victory.js";
 import { isMonster } from "./combat.js";
 import { destroyTerrain } from "./terrainDestruction.js";
+import { touchStats, carryStats } from "./stats.js";
+import { giveJunaTo } from "./junaReward.js";
 import * as Units from "./units.js";
 
 // Unpromoted classes available for initial training/purchase.
@@ -347,6 +349,8 @@ function teamHasLord(team) {
 function computeWeight(unit) {
 
   if (unit.className === "Phantom") return 0;
+  if (unit.className === "Manakete" || 
+       unit.className === "DracoZombie") return 5;
 
     if (getClassTier(unit.className) === 0) {
     return unit.mag != null ? 1.25 : 1;
@@ -389,6 +393,22 @@ export function getUnitWeight(unitOrName) {
 // FORT INDEXES
 // ==========================================
 
+// Caves are numbered 1, 2, 3... for the whole map, owned or not, so a
+// cave keeps its number for the stats screen. Existing numbers are kept.
+export function assignCaveIndexes() {
+  let highest = 0;
+
+  forEachTile(tile => {
+    if (tile.name === "Cave" && tile.index) highest = Math.max(highest, tile.index);
+  });
+
+  forEachTile(tile => {
+    if (tile.name === "Cave" && !tile.index) tile.index = ++highest;
+  });
+
+  setMapDirty(true);
+}
+
 // Gives the fort the lowest unused number for its owner.
 function assignFortIndex(tile) {
   const used = new Set();
@@ -419,6 +439,7 @@ export function assignFortIndexes() {
     }
   });
 
+  assignCaveIndexes();
   setMapDirty(true);
 }
 
@@ -973,6 +994,7 @@ export function recordUnitLevel(unit) {
 
 // Call after any exp is gained: records level, exp and weapon exp together.
 export function recordUnitProgress(unit) {
+  touchStats(unit);
   const level = recordUnitLevel(unit);
   const weapons = recordWeaponExp(unit);
 
@@ -1126,6 +1148,7 @@ export function promoteUnit(unit, className) {
   }
 
   recordPromotion(unit, fromClass, fromLevel);
+  carryStats(unit, fromClass);
   advanceSlot(unit, fromClass, className); 
 
   return true;
@@ -1260,6 +1283,7 @@ function spawnUnit(className, team, x, y, level = 1, record = null) {
   
   applyRecordedExp(unit, tile);
   applyArmory(unit, tile);
+  if (isLord(unit)) giveJunaTo(unit);
   giveLuckyWeapon(unit);
   rollPromotionShop(unit);
 

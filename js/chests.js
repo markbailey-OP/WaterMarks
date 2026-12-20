@@ -9,6 +9,7 @@ import { getAvailableUnits } from "./strongholds.js";
 import { isCpuSide } from "./cpu.js";
 import { grantArmoryItem } from "./menus/shopMenu.js";
 import { showToast } from "./utils.js";
+import { recordGold } from "./stats.js";
 
 // ==========================================
 // SETTINGS (tweak these)
@@ -210,7 +211,11 @@ export function canOpenChestAt(unit, x, y) {
 export function openChestBy(unit, x, y) {
   if (!canOpenChestAt(unit, x, y) || !spendOpener(unit, CHEST_KEY)) return null;
 
-  return openChestAt(x, y, unit.team);
+  const result = openChestAt(x, y, unit.team);
+
+  if (result) recordGold(unit, result.gold);
+
+  return result;
 }
 
 // ==========================================

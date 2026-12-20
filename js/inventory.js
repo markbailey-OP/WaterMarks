@@ -149,7 +149,9 @@ const MONSTER_DEFAULT_ITEMS = {
 
   Gorgon: () => new Items.DemonSurge(),
   GorgonEgg: () => new Items.Stone(),
-  DracoZombie: () => new Items.FieryFang(),
+  
+  Manakete: () => new Items.Dragonstone(),
+  DracoZombie: () => new Items.WretchedAir(),
 
   DemonKing: () => new Items.DemonLight()
 };

@@ -21,7 +21,7 @@ import {
   useItemEffect,
   useHealingItem,
   isBraceItem,
-  BRACE_UNITS
+  getBraceUnit
 } from "./menus/itemResolution.js";
 import { 
   setActiveAttack, 
@@ -96,6 +96,7 @@ import { resolveSteal } from "./menus/stealResolution.js";
 import { isGameOver } from "./victory.js";
 import { currentVision } from "./fog.js";
 import { canPlaceUnit } from "./menus/shopMenu.js";
+import { discardJuna } from "./junaReward.js";
 import { 
   canOpenDoors, 
   getAdjacentLockedDoors, 
@@ -1063,14 +1064,14 @@ function getAllyPositions(unit, woundedOnly) {
 
 function getUsableBrace(unit) {
   return (unit.inventory ?? []).find(item =>
-    isBraceItem(item) && canPlaceUnit(unit.team, BRACE_UNITS[item.name])
+    isBraceItem(item) && canPlaceUnit(unit.team, getBraceUnit(item, unit.team))
   );
 }
 
 // Same result as a human using a brace: the class is unlocked and added
 // to the emptiest fort (lowest unit weight), free of charge.
 function useBrace(unit, item) {
-  const className = BRACE_UNITS[item.name];
+  const className = getBraceUnit(item, unit.team);
   const fort = pickFortForUnit(unit.team, className);
 
   unlockUnit(unit.team, className);
@@ -1815,6 +1816,16 @@ async function takeUnitTurn(unit, ctx) {
   const lordPos = ctx.lord && ctx.lord !== unit
     ? getUnitPosition(ctx.lord)
     : null;
+    
+  // A Juna Fruit that can't be placed is sold for gold.
+  if (attackMode) {
+    const spare = (unit.inventory ?? []).find(item =>
+      item.name === "Juna Fruit" &&
+      !canPlaceUnit(unit.team, getBraceUnit(item, unit.team))
+    );
+
+    if (spare) discardJuna(unit, spare);
+  }
     
   // 0. Use a brace it carries. Ends the unit's action, so a promotion
   // waits for the next turn.

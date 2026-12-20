@@ -1,3 +1,5 @@
+import { getKillPoints } from "./stats.js";
+
 export const gameGrid = [];
 
 // ==========================================
@@ -131,6 +133,11 @@ export function updateGoldDisplay() {
   const el = document.getElementById("goldCounter");
   if (el) {
     el.textContent = `Gold: ${getGold(side)}`;
+  }
+
+  const kills = document.getElementById("killCounter");
+  if (kills) {
+    kills.textContent = `Kill Pts: ${getKillPoints(side)}`;
   }
 }
 

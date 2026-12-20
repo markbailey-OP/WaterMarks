@@ -1,4 +1,3 @@
-
 /*
  * EXP SYSTEM
  *
@@ -55,7 +54,7 @@ const PROMOTED_CLASSES = new Set([
   "Sage", "MageKnight", "Bishop",
   "Druid", "Summoner", "Warrior",
   "Berserker", "Falconknight", "Valkyrie",
-  "Necromancer",
+  "Necromancer", "Wizard",
   "ElderBael", "Gwyllgi",
   "Maelduin", "ArchMogall", "Deathgoyle",
   "Cyclops", "ACyclops", "SCyclops", "Gorgon"

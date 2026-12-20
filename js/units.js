@@ -372,6 +372,17 @@ export const CLASS_DATA = {
       lck: 30, def: 21, res: 25, move: 15, con: 20 },
     ranks: { anima: "C", staff: "D", light: "D" }
   },
+  
+  Wizard: {
+    code: "WZ",
+    stat: "mag",
+    base: [20, 5, 4, 4, 5, 5, 6, 7],
+    growth: [55, 65, 40, 30, 45, 18, 40],
+    terrFactor: "mage",
+    caps: { hp: 60, mag: 28, skl: 29, spd: 29,
+      lck: 30, def: 22, res: 26, move: 15, con: 20 },
+    ranks: { anima: "D", staff: "D", dark: "C" }
+  },
 
   MageKnight: {
     code: "MK",
@@ -462,10 +473,12 @@ export const CLASS_DATA = {
     growth: [65, 60, 40, 20, 20, 10, 30],
     terrFactor: "mage",
     ranks: { dark: "D", staff: "E" },
-    promotionGains: {
+        promotionGains: {
       Necromancer: { 
         hp: 3, mag: 4, skl: 2, spd: 2, 
-        def: 2, res: 3, con: 1, move: 1 }
+        def: 2, res: 3, con: 1, move: 1 },
+      Wizard: { hp: 4, mag: 2, skl: 1, spd: 3,
+        def: 3, res: 4, con: 1, move: 1 }
     }
   },
 
@@ -1119,6 +1132,7 @@ export const WyvernLord = createUnitClass("WyvernLord", CLASS_DATA.WyvernLord);
 export const WyvernKnight = createUnitClass("WyvernKnight", CLASS_DATA.WyvernKnight);
 export const Mage = createUnitClass("Mage", CLASS_DATA.Mage);
 export const Sage = createUnitClass("Sage", CLASS_DATA.Sage);
+export const Wizard = createUnitClass("Wizard", CLASS_DATA.Wizard);
 export const MageKnight = createUnitClass("MageKnight", CLASS_DATA.MageKnight);
 export const Monk = createUnitClass("Monk", CLASS_DATA.Monk);
 export const Priest = createUnitClass("Priest", CLASS_DATA.Priest);

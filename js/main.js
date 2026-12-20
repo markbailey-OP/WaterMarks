@@ -82,6 +82,7 @@ import { Cursor } from "./cursor.js";
 import { updateTileInfo } from "./tileInfo.js";
 import { setViewTeam } from "./fog.js";
 import { rollChests } from "./chests.js";
+import { resetStats } from "./stats.js";
 
 
 // Created when a game starts (after the title screen).
@@ -279,6 +280,7 @@ async function startNewGame(mapId, humanTeams = [1]) {
 
   setRules(MAP_RULES);               // rosters and win rules from the map
   setControllers(humanTeams);
+  resetStats();
 
   buildMap();
   assignFortIndexes();

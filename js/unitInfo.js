@@ -16,7 +16,7 @@ export function getHomeLabel(unit) {
 
   if (!tile || tile.owner !== unit.team) return "—";
   if (tile.name === "Throne") return "Throne";
-  if (tile.name === "Cave") return "Cave";
+  if (tile.name === "Cave") return tile.index ? `C${tile.index}` : "Cave";
 
   return tile.index ?? "—";
 }

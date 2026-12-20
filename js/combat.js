@@ -42,22 +42,42 @@ export const getWeaponClassLock = weapon =>
 // ==========================================
 
 const WEAPON_STAT_BONUSES = {
-  Sieglinde: { stat: "str", amount: 5 },
-  Siegmund: { stat: "str", amount: 5 },
-  Audhulma: { stat: "res", amount: 5 },
-  Vidofnir: { stat: "def", amount: 5 },
-  Ivaldi: { stat: "def", amount: 5 },
-  Garm: { stat: "spd", amount: 5 },
-  Excalibur: { stat: "spd", amount: 5 },
-  Nidhogg: { stat: "lck", amount: 5 },
-  Gleipnir: { stat: "skl", amount: 5 }
+  Sieglinde: { str: 5 },
+  Siegmund: { str: 5 },
+  Audhulma: { res: 5 },
+  Vidofnir: { def: 5 },
+  Ivaldi: { def: 5 },
+  Garm: { spd: 5 },
+  Excalibur: { spd: 5 },
+  Nidhogg: { lck: 5 },
+  Gleipnir: { skl: 5 }
 };
+
+// A weapon's bonuses as { stat: amount }. Accepts the map form, a list of
+// { stat, amount }, or the old single { stat, amount } from older saves.
+function getStatBonusMap(weapon) {
+  const raw = weapon?.statBonus ?? WEAPON_STAT_BONUSES[weapon?.name];
+
+  if (!raw) return null;
+
+  if (Array.isArray(raw)) {
+    const map = {};
+
+    for (const entry of raw) {
+      map[entry.stat] = (map[entry.stat] ?? 0) + entry.amount;
+    }
+
+    return map;
+  }
+
+  if (raw.stat !== undefined) return { [raw.stat]: raw.amount };
+
+  return raw;
+}
 
 // The bonus this weapon gives to one stat (0 if none).
 export function getWeaponStatBonus(weapon, stat) {
-  const bonus = weapon?.statBonus ?? WEAPON_STAT_BONUSES[weapon?.name];
-
-  return bonus?.stat === stat ? bonus.amount : 0;
+  return getStatBonusMap(weapon)?.[stat] ?? 0;
 }
 
 // The bonus from the unit's currently equipped weapon (for menus).
@@ -230,6 +250,9 @@ export function isBrave(weapon) {
 
 export const ignoresResistance = weapon =>
   weapon?.ignoresRes === true || weapon?.name === "Luna";
+  
+  export const ignoresDefense = weapon =>
+  weapon?.ignoresDef === true || weapon?.name === "Wretched Air";
 
 // Share of damage dealt the user recovers (0 for most weapons).
 export const drainFraction = weapon =>
@@ -259,7 +282,7 @@ const MONSTER_CLASSES = new Set([
   "Tarvos", "Maelduin", "Mogall", "ArchMogall", "Gargoyle", "Deathgoyle",
   "Gorgon", "GorgonEgg", "Cyclops", "DracoZombie", "DemonKing", "Entombed", 
   "Revenant", "BoneArcher", "ArcherWight", "ACyclops", "SCyclops",
-  "Brigand", "Initiate", "Medium", "Necromancer"
+  "Brigand", "Initiate", "Medium", "Necromancer", "Wizard"
 ]);
 
 export function isMonster(unit) {
@@ -270,7 +293,7 @@ export function isMonster(unit) {
 
 // Monster classes that "effective against monsters" does not apply to.
 const MONSTER_EFFECT_EXEMPT = new Set([
-  "Brigand", "Initiate", "Medium", "Necromancer"
+  "Brigand", "Initiate", "Medium", "Necromancer", "Wizard"
 ]);
 
 // True if monster-effective weapons and Slayer count this unit as a monster.
@@ -413,7 +436,8 @@ export function calculateCombat(
     (usesMag ? attacker.mag : (attacker.str ?? 0)) +
     getWeaponStatBonus(weapon, usesMag ? "mag" : "str");
 
-  const defenseStat = ignoresResistance(weapon)
+    const defenseStat = ignoresResistance(weapon) ||
+    (!isMagical && ignoresDefense(weapon))
     ? 0
     : isMagical
       ? (defender.res ?? 0) + (defender.tempRes ?? 0) +

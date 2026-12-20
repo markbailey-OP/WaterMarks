@@ -217,7 +217,7 @@ function renderMapLayer() {
           TILE_SIZE
         );
       }
-                        if (tile.owner) {
+               if (tile.owner) {
         const teamColor = TEAM_COLORS[tile.owner];
 
         // Thrones and Caves show a border; forts show only their number.
@@ -235,7 +235,8 @@ function renderMapLayer() {
         }
 
         // Fort index in the bottom right corner.
-        if (tile.name === "Fort" && tile.index) {
+        if ((tile.name === "Fort" || 
+              tile.name === "Cave") && tile.index) {
           const label = String(tile.index);
           const labelX = x * TILE_SIZE + TILE_SIZE - 1;
           const labelY = y * TILE_SIZE + TILE_SIZE - 0;

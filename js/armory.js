@@ -111,6 +111,11 @@ export function replaceInArmory(fort, className, index, key) {
   return true;
 }
 
+// Items that exist once. When a unit spawns holding one, the fort's kit
+// gives it up, so the team has to buy another. If the unit dies still
+// holding it, it is lost.
+const ONE_SHOT = new Set(["DoorKey", "ChestKey", "JunaFruit"]);
+
 // Gives a freshly built unit the fort's record for its class. Does nothing
 // unless the record holds a purchase, so unpurchased classes spawn as before.
 export function applyArmory(unit, fort) {
@@ -125,6 +130,11 @@ export function applyArmory(unit, fort) {
 
   unit.equippedWeapon = null;
   equipNextAvailableWeapon(unit);
+
+  // One-shot items now belong to the unit, not the kit.
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (ONE_SHOT.has(list[i].cls)) list.splice(i, 1);
+  }
 
   return true;
 }

@@ -84,8 +84,8 @@ const CLASS_SPRITES = {
   "Iron Ballista": ["Ballista"],
   "Killer Ballista": ["Killer Ballista"],
   // Unoccupied ballistae.
-EmptyBallista: ["Empty Ballista"],
-EmptyKillerBallista: ["Empty Killer Ballista"],
+  EmptyBallista: ["Empty Ballista"],
+  EmptyKillerBallista: ["Empty Killer Ballista"],
 
   Fighter: ["Fighter"],
   Warrior: ["Warrior"],
@@ -101,6 +101,7 @@ EmptyKillerBallista: ["Empty Killer Ballista"],
 
   Mage: ["Mage M"],
   Sage: ["Sage M"],
+  Wizard: ["Sage M"],
   MageKnight: ["Mage Knight M"],
   Monk: ["Monk"],
   Priest: ["Priest"],
