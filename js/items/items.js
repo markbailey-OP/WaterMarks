@@ -348,7 +348,7 @@ export class JunaFruit extends Consumable {
     super("Juna Fruit", {
       uses: 1,
       worth: "N/A",
-      effect: "Summons Manakete or DracoZombie"
+      effect: "Unlocks Manakete (Draco Zombie for monster teams) in the shop and adds it to a fort of your choice free. Only one fort can offer it at a time."
     });
   }
 }

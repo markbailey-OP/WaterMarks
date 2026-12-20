@@ -112,6 +112,8 @@ export class WretchedAir extends Monster {
   constructor() {
     super("Wretched Air", {
       range: [1, 2], wt: 0, might: 10, hit: 100,
+      statBonus: { str: 10, skl: 10, def: 20, res: 10 },
+      ignoresDef: true,
       effect: "Strength +10, Skill +10, Defence +20, Resistance +10. " +
         "Ignores the enemy's defence."
     });
@@ -122,6 +124,7 @@ export class DemonLight extends Monster {
   constructor() {
     super("Demon Light", {
       range: [1, 3], wt: 0, might: 15, hit: 60,
+      statBonus: { mag: 10, skl: 10, lck: 10, def: 10, res: 15 },
       effect: "Magic +10, Skill +10, Luck +10, Defence +10, Resistance +15."
     });
   }
@@ -131,6 +134,7 @@ export class Ravager extends Monster {
   constructor() {
     super("Ravager", {
       wt: 0, might: 15, hit: 85, crit: 10,
+      statBonus: { str: 15, skl: 15, def: 15, res: 10 },
       effect: "Strength +15, Skill +15, Defence +15, Resistance +10."
     });
   }
@@ -140,6 +144,7 @@ export class Dragonstone extends Monster {
   constructor() {
     super("Dragonstone", {
       wt: 0, might: 16, hit: 100, crit: 15,
+      statBonus: { str: 12, skl: 12, def: 15, res: 20 },
       effect: "Strength +12, Skill +12, Defence +15, Resistance +20. " +
         "Effective against monsters."
     });
