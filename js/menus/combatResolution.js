@@ -3,7 +3,8 @@ import {
   setAttackTargets,
   setSelectedAttackTarget,
   getUnitPosition,
-  addGold
+  addGold,
+  updateGoldDisplay
 } from "../gameState.js";
 import {
   awardWeaponExp,
@@ -68,6 +69,8 @@ import { rollPromotionShop } from "../cpu.js";
 import { animateExpAward } from "./levelUpMenu.js";
 import { destroyTerrain } from "../terrainDestruction.js";
 import { recordUnitProgress } from "../strongholds.js";
+import { recordKill, recordDeath } from "../stats.js";
+import { deliverJuna } from "../junaReward.js";
 
 
 // Weapons live in inventory, except a crewed ballista, which is on the tile.
@@ -470,8 +473,25 @@ if (defenderDefeated && defender?.team) {
   addGold(defender.team, (expResults.defenderExp ?? 0) * 10);
 }
 
+  // Statistics. A unit that killed itself (Devil Axe) still counts as dead.
+  if (attackerDefeated) {
+    recordKill(attacker, defender, (expResults.attackerExp ?? 0) * 10);
+  }
+
+  if (defenderDefeated) {
+    recordKill(defender, attacker, (expResults.defenderExp ?? 0) * 10);
+  }
+
+  if (attacker.hp <= 0) recordDeath(attacker);
+  if (defender.hp <= 0) recordDeath(defender);
+  
+  if (attackerDefeated) deliverJuna(attacker.team);
+  if (defenderDefeated) deliverJuna(defender.team);
+  
+  updateGoldDisplay();
   recordUnitProgress(attacker);
   recordUnitProgress(defender);
+  
   if (attackerLevelResult.levelsGained > 0) rollPromotionShop(attacker);
   if (defenderLevelResult.levelsGained > 0) rollPromotionShop(defender);
 

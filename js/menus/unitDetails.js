@@ -7,6 +7,7 @@ import { getEquippedStatBonus, getCombatStats } from "../combat.js";
 import { MAX_LEVEL } from "../exp.js";
 import { getOrderedUnits } from "./unitsList.js";
 import { isBallista } from "../inventory.js";
+import { getUnitStats } from "../stats.js";
 
 // ==========================================
 // UNIT DETAILS PANEL (opened with RT)
@@ -200,6 +201,7 @@ function render() {
 
   const { unit } = entry;
   const color = TEAM_COLORS[unit.team] ?? "inherit";
+  const record = getUnitStats(unit);
 
   element.innerHTML = `
     <div class="ud-side">
@@ -208,6 +210,8 @@ function render() {
       <p>Lv ${escapeHtml(levelLabel(unit))}</p>
       <p>HP ${escapeHtml(unit.hp)}/${escapeHtml(unit.maxHp)}</p>
       <p class="ud-team">${escapeHtml(TEAM_NAMES[unit.team] ?? "")}</p>
+      <p>Kills ${record.kills}</p>
+      <p>Deaths ${record.deaths}</p>
       ${page === 0 ? equippedPreviewHtml(unit) : ""}
     </div>
 

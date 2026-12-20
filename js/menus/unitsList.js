@@ -37,6 +37,7 @@ function fortValue(unit) {
   const label = getHomeLabel(unit);
 
   if (label === "Throne") return 0;
+  if (/^C\d+$/.test(label)) return 100 + Number(label.slice(1));
 
   const number = Number(label);
 

@@ -13,6 +13,7 @@ import {
 from "../status.js";
 import { setAlert } from "../gameArea.js";
 import { animMs } from "../settings.js";
+import { getRosterType } from "../gameState.js";
 
 // Staves also carry a `heal` value, so check the type too.
 export function isHealingItem(item) {
@@ -50,8 +51,18 @@ export async function useHealingItem(unit, item) {
 
 export const BRACE_UNITS = {
   "Lunar Brace": "WyvernRider",
-  "Solar Brace": "PegasusKnight"
+  "Solar Brace": "PegasusKnight",
+  "Juna Fruit": { human: "Manakete", monster: "DracoZombie" }
 };
+
+// The class a brace unlocks for this team, or null if it isn't a brace.
+export function getBraceUnit(item, team) {
+  const entry = BRACE_UNITS[item?.name];
+
+  if (!entry) return null;
+
+  return typeof entry === "string" ? entry : entry[getRosterType(team)];
+}
 
 export function isBraceItem(item) {
   return item?.type === "Consumable" && item.name in BRACE_UNITS;

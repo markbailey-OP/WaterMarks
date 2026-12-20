@@ -29,6 +29,7 @@ import {
 import { isGameOver } from "../victory.js";
 import { setViewTeam, decayLights } from "../fog.js";
 import { rollChests } from "../chests.js";
+import { deliverJuna } from "../junaReward.js";
 
 // ==========================================
 // TURN MANAGEMENT
@@ -53,6 +54,7 @@ export function endTurn() {
   // CPU forts choose their queue before reinforcements spawn.
   if (isCpuSide(side)) setCpuQueues(side);
   spawnReinforcements(side);  // the side that is starting
+  deliverJuna(side);          // fruit that was waiting for room
   rollChests(side);           // chests vanish or appear
   applyPoison(side);          // its poisoned units lose HP
   decayTempRes(side);         // its Pure Water / Barrier bonuses drop by 1

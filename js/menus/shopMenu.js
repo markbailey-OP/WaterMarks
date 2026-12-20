@@ -70,15 +70,16 @@ const ITEM_CATEGORIES = [
 // Classes that can never be bought.
 // Classes that can never be bought.
 const NEVER_BUYABLE = new Set([
-  "Lord", "GreatLord", "Fleet", "Phantom", "Manakete",
-  "GorgonEgg", "DracoZombie", "DemonKing"
+  "Lord", "GreatLord", "Fleet", "Phantom", 
+  "GorgonEgg",  "DemonKing"
 ]);
 
 // Middle-tier classes. Like promoted classes, they only become
 // available once the team has promoted a unit into them (or used a brace).
 const PROMOTION_ONLY = new Set([
   "Cavalier", "Knight", "Fighter", "Pirate", "Mage", "Monk", "Shaman", "Priest",
-  "WyvernRider", "PegasusKnight", "Mercenary", "Myrmidon", "Soldier"
+  "WyvernRider", "PegasusKnight", "Mercenary", "Myrmidon", "Soldier",
+  "DracoZombie", "Manakete"
 ]);
 
 // Don't show certain items in the shop if you can't use them
@@ -173,12 +174,35 @@ export function getUnitPrice(className) {
 export function getPurchasableUnits(team) {
   return Object.keys(CLASS_DATA)
     .filter(name => canBuyUnit(team, name))
+    .filter(name => !dragonIsPlaced(team, name))
     .map(name => ({ name, price: getUnitPrice(name) }))
     .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
 }
 
+const DRAGONS = new Set(["Manakete", "DracoZombie"]);
+
+// A dragon can sit on only one of the team's forts at a time. Losing that
+// fort resets its roster, which frees the dragon for another fort.
+function dragonIsPlaced(team, className) {
+  if (!DRAGONS.has(className)) return false;
+
+  for (const row of gameGrid) {
+    for (const tile of row) {
+      if (
+        tile?.name === "Fort" && tile.owner === team &&
+        getAvailableUnits(team, tile).includes(className)
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 // Owned forts that do not yet offer this unit, in index order.
 function getEligibleForts(team, className) {
+  if (dragonIsPlaced(team, className)) return [];
   const forts = [];
 
   for (let y = 0; y < gameGrid.length; y++) {

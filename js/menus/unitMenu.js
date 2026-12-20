@@ -2,7 +2,8 @@ import {
   gameCursor,
   sel,
   side,
-  getUnitPosition
+  getUnitPosition,
+  addGold
 } from "../gameState.js";
 import { isImmobile } from "../status.js";
 import {
@@ -12,7 +13,8 @@ import {
   exitBallista,
   isBallista
 } from "../inventory.js";
-import { escapeHtml } from "../utils.js";
+import { escapeHtml, showToast } from "../utils.js";
+import { JUNA_DISCARD_GOLD, discardJuna } from "../junaReward.js";
 import { beginAttack } from "./attackMenu.js";
 import { cancelMove, commitMove } from "./movementMenu.js";
 import {
@@ -51,7 +53,7 @@ import {
   isResItem,
   canUseItemEffect,
   useItemEffect,
-  BRACE_UNITS
+  getBraceUnit
 } from "./itemResolution.js";
 import {
   pushInputContext,
@@ -140,7 +142,7 @@ async function useItem(unit, item) {
 }
 
 function useBrace(unit, item) {
-  const className = BRACE_UNITS[item.name];
+  const className = getBraceUnit(item, unit.team);
   const menu = unitMenuElement();
 
   menu.style.display = "none";
@@ -174,6 +176,19 @@ function itemOption(unit, item, index) {
 
     return { label: "EQUIP", action: "equip-item", enabled: !reason, reason };
   }
+  
+  if (
+    item.name === "Juna Fruit" &&
+    canUseItems(unit) &&
+    !canPlaceUnit(unit.team, getBraceUnit(item, unit.team))
+  ) {
+    return {
+      label: `DISCARD (+${JUNA_DISCARD_GOLD}G)`,
+      action: "discard-juna",
+      enabled: true,
+      reason: ""
+    };
+  }
 
   let reason = "Can't be used here";
 
@@ -182,7 +197,7 @@ function itemOption(unit, item, index) {
   } else if (!canUseItems(unit)) {
     reason = "Can't act";
   } else if (isBraceItem(item)) {
-    reason = canPlaceUnit(unit.team, BRACE_UNITS[item.name]) ? "" : "Nothing to unlock";
+    reason = canPlaceUnit(unit.team, getBraceUnit(item, unit.team)) ? "" : "Nothing to unlock";
   } else if (isHealingItem(item)) {
     reason = canUseHealingItem(unit, item) ? "" : "HP is already full";
   } else if (isCureItem(item) || isResItem(item)) {
@@ -394,10 +409,21 @@ function handleMenuAction(button) {
       if (!unit || !canUseItems(unit)) return;
 
       if (isBraceItem(item)) {
-        if (canPlaceUnit(unit.team, BRACE_UNITS[item.name])) useBrace(unit, item);
+        if (canPlaceUnit(unit.team, getBraceUnit(item, unit.team))) useBrace(unit, item);
       } else if (canUseItemEffect(unit, item)) {
         useItem(unit, item);
       }
+      break;
+    }
+    
+    case "discard-juna": {
+      const unit = getInspectedUnit();
+      const item = unit?.inventory?.[Number(button.dataset.index)];
+
+      if (!unit || !canUseItems(unit) || item?.name !== "Juna Fruit") return;
+      if (canPlaceUnit(unit.team, getBraceUnit(item, unit.team))) return;
+
+      if (discardJuna(unit, item)) finishAndClose(unit);
       break;
     }
 
