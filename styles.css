@@ -2105,3 +2105,35 @@ body {
   background: var(--selection-bg, #52694e);
   color: var(--selection-text, #fff);
 }
+
+/* ==========================================
+   STATISTICS SCREEN
+========================================== */
+
+#statsScreen .ss-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#statsScreen .ss-head h2 { margin: 0; font-size: 24px; }
+#statsScreen .ss-team { margin: 6px 0 0; text-align: center; }
+#statsScreen .ss-pager { margin: 2px 0 8px; font-size: 11px; text-align: center; opacity: .75; }
+#statsScreen .ss-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+#statsScreen .ss-table td:first-child { padding-left: 16px; }
+
+#statsScreen .ss-group th {
+  text-align: left;
+  background: var(--surface-raised, #e9e2d1);
+  border-bottom: 1px solid var(--gold, #c6a75b);
+}
+
+#statsScreen .ss-total td {
+  font-weight: bold;
+  border-top: 2px solid var(--gold, #c6a75b);
+}
+
+:root[data-theme="dark"] #statsScreen { background: #000 !important; color: #fff !important; }
+:root[data-theme="dark"] #statsScreen .ss-group th { background: #151515; }
