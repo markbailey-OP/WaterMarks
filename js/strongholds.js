@@ -38,7 +38,7 @@ import { giveJunaTo } from "./junaReward.js";
 import * as Units from "./units.js";
 
 // Unpromoted classes available for initial training/purchase.
-const TRAINEES = ["Recruit", "Journeyman", "Trainee"];
+const TRAINEES = ["Recruit", "Journeyman", "Trainee", "Pupil"];
 
 // Base (unpromoted) monster classes CPU monster armies can reinforce.
 // Promoted forms are added per-fort via addPromotedClassToFort when a unit promotes.
