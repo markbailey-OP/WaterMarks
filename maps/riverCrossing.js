@@ -112,18 +112,18 @@ export const STRONGHOLD_OWNERS = [
 
 export const FORT_LISTS = [
 // Blue Forts
-  { x: 0, y: 3, units: ["Recruit", "Trainee", "Journeyman"],
+  { x: 0, y: 3, units: ["Recruit", "Trainee", "Journeyman", "Pupil"],
     slots: ["Trainee", "Journeyman", "Recruit" ], maxSlots: 4 },
-  { x: 1, y: 2, units: ["Recruit", "Trainee", "Journeyman"],
+  { x: 1, y: 2, units: ["Recruit", "Trainee", "Journeyman", "Pupil"],
 	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 4 },
-  { x: 2, y: 1, units: ["Recruit", "Trainee", "Journeyman"],
+  { x: 2, y: 1, units: ["Recruit", "Trainee", "Journeyman", "Pupil"],
 	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 4 },
 // Green Forts
-  { x: 0, y: 21, units: ["Recruit", "Trainee", "Journeyman"],
+  { x: 0, y: 21, units: ["Recruit", "Trainee", "Journeyman", "Pupil"],
     slots: ["Trainee", "Journeyman", "Recruit" ], maxSlots: 4 },
-  { x: 1, y: 22, units: ["Recruit", "Trainee", "Journeyman"],
+  { x: 1, y: 22, units: ["Recruit", "Trainee", "Journeyman", "Pupil"],
 	slots: ["Journeyman", "Recruit", "Trainee" ], maxSlots: 4 },
-  { x: 2, y: 23, units: ["Recruit", "Trainee", "Journeyman"],
+  { x: 2, y: 23, units: ["Recruit", "Trainee", "Journeyman", "Pupil"],
 	slots: ["Recruit", "Trainee", "Journeyman"], maxSlots: 4 },
     
 // Red Forts
