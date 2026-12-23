@@ -6,7 +6,7 @@ export const FOG_OF_WAR = true;
 
 export const WIN_RULES = {
   fortPercent: 60,       // % of all forts AND caves to hold. null = off
-  throneCapture: true,   // capturing a contender's throne wins
+  throneCapture: false,   // capturing a contender's throne wins
   contenders: [1, 2, 3, 4]     // the teams that can win
 };
 
