@@ -44,6 +44,8 @@ let selectedOptionIndex = 0;
 let currentScreen = "root";
 let contextUnit = null;
 let contextFort = null;
+let contextPosition = null;
+let fortReturn = null;      // set when FORT was opened from the unit menu
 let fortSlot = 0;
 
 // ==========================================
@@ -244,7 +246,7 @@ function showCaveMenu(keepIndex = false) {
   updateHighlight();
 }
 
-const fortPosition = () => ({ x: gameCursor.x, y: gameCursor.y });
+const fortPosition = () => contextPosition;
 
 function showFortMenu(keepIndex = false) {
   if (contextFort?.name === "Cave") {
@@ -506,7 +508,14 @@ function handleBack() {
     showFortMenu();
   } else
     if (currentScreen === "fort") {
-    showRootMenu();
+    if (fortReturn) {
+      const done = fortReturn;
+
+      closeContextMenu();
+      done();
+    } else {
+      showRootMenu();
+    }
   } else if (currentScreen === "themes") {
     showOptionsMenu();
   } else if (currentScreen === "options") {
@@ -543,10 +552,34 @@ export function openContextMenu(unit = null) {
   contextUnit = unit;
   menu.style.display = "block";
   
-    const tile = gameGrid[gameCursor?.y]?.[gameCursor?.x];
+  contextPosition = { x: gameCursor?.x, y: gameCursor?.y };
+  fortReturn = null;
+
+  const tile = gameGrid[contextPosition.y]?.[contextPosition.x];
   contextFort = canManageFort(tile, side) ? tile : null;
 
   showRootMenu();
+  setupInput();
+}
+
+// The fort or cave screen alone, for a unit standing on it. BACK calls
+// onBack. It never uses the unit's action.
+export function openFortMenu(x, y, onBack) {
+  const tile = gameGrid[y]?.[x];
+
+  if (!canManageFort(tile, side)) {
+    onBack?.();
+    return;
+  }
+
+  createContextMenu().style.display = "block";
+
+  contextUnit = null;
+  contextFort = tile;
+  contextPosition = { x, y };
+  fortReturn = onBack;
+
+  showFortMenu();
   setupInput();
 }
 
@@ -562,4 +595,5 @@ export function closeContextMenu() {
   
   contextUnit = null;
   contextFort = null;
+  fortReturn = null;
 }

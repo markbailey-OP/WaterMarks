@@ -26,6 +26,7 @@ import { openTrade } from "./tradeMenu.js";
 import { openSummon } from "./summonMenu.js";
 import { openSteal } from "./stealMenu.js";
 import { openStaffMenu } from "./staffMenu.js";
+import { openFortMenu } from "./contextMenu.js";
 import {
   captureTile,
   promoteUnit,
@@ -476,6 +477,16 @@ function handleMenuAction(button) {
       if (context && promoteUnit(context.unit, button.dataset.class)) {
         waitWithUnit();
       }
+      break;
+    }
+
+    case "fort": {
+      const context = actionContext();
+
+      if (!context) return;
+
+      // Managing the fort never uses the unit's move or action.
+      runSubMenu(done => openFortMenu(context.x, context.y, done));
       break;
     }
 

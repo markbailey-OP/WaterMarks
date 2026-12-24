@@ -1,4 +1,4 @@
-import { sel, gameCursor } from "../gameState.js";
+import { sel, gameCursor, gameGrid } from "../gameState.js";
 import { findAttackTargets, canUseHealingStaff } from "./targeting.js";
 import { getPendingMove } from "./attackState.js";
 import { confirmMove } from "./movementMenu.js";
@@ -13,7 +13,8 @@ import { canOpenDoorFrom } from "../doors.js";
 import {
   getCapturableTile,
   getDestroyableCave,
-  isLord
+  isLord,
+  canManageFort
 } from "../strongholds.js";
 
 // ==========================================
@@ -33,6 +34,7 @@ export const ACTION_LABELS = {
   chest: "CHEST",
   door: "DOOR",
   promote: "PROMOTE",
+  fort: "FORT",
   shop: "SHOP",
   trade: "TRADE",
   ballista: "BALLISTA",
@@ -63,6 +65,7 @@ export function getActionIds(unit, x, y, { moved = false, canAct = true } = {}) 
     ["chest", canOpenChestAt(unit, x, y)],
     ["door", canOpenDoorFrom(unit, x, y)],
     ["promote", getPromotionOptions(unit).length > 0],
+    ["fort", canManageFort(gameGrid[y]?.[x], unit.team)],
     ["shop", isShopTile(x, y)],
     ["trade", canTrade(unit, x, y)],
     ["ballista", !unit.inBallista && tileHasUsableBallista(x, y, unit)],
