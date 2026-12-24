@@ -198,7 +198,7 @@ function placeStartingUnits() {
 
     // Record the promotion and level at the home fort.
     if (promotedFrom) {
-      recordPromotion(newUnit, promotedFrom, fromLevel);
+      recordPromotion(newUnit, promotedFrom, fromLevel, false);
       recordUnitLevel(newUnit);
     }
   }

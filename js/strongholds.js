@@ -25,7 +25,12 @@ import {
   equipNextAvailableWeapon,
   giveMissingDefaultWeapons
 } from "./inventory.js";
-import { applyArmory, carryArmory, applyStatBoosts } from "./armory.js";
+import {
+  applyArmory,
+  carryArmory,
+  applyStatBoosts,
+  moveStatBoosts
+} from "./armory.js";
 import { setMapDirty } from "./gameArea.js";
 import { giveLuckyWeapon } from "./luckyWeapon.js";
 import { rollPromotionShop } from "./cpu.js";
@@ -523,6 +528,9 @@ export function captureTile(unit) {
 
   const previousOwner = tile.owner;
 
+  // Set the loser's records aside in case it takes this fort back.
+  if (tile.name === "Fort" && previousOwner != null) stashRecords(tile);
+
   tile.owner = unit.team;
   tile.queue = [];
 
@@ -551,6 +559,7 @@ export function captureTile(unit) {
     tile.statBoosts = {};
     tile.weaponExpRecords = {};
     assignFortIndex(tile);
+    restoreRecords(tile, position);
   }
 
   // unit.home is intentionally left unchanged.
@@ -558,6 +567,81 @@ export function captureTile(unit) {
   reportCapture(tile, previousOwner, unit.team);
 
   return true;
+}
+
+// ==========================================
+// LOST FORT RECORDS
+// ==========================================
+// tile.lost[team] holds that team's records for this exact fort (kept by
+// position, not by fort number). It is saved with the tile.
+
+const RECORD_KEYS = [
+  "unitLevels", "unitExps", "promotions",
+  "weaponExpRecords", "armory", "statBoosts"
+];
+
+function stashRecords(tile) {
+  const records = {};
+
+  for (const key of RECORD_KEYS) records[key] = { ...(tile[key] ?? {}) };
+
+  (tile.lost ??= {})[tile.owner] = records;
+}
+
+// Gives a retaken fort back the records of every class that still has a
+// living unit whose home is here. All other old records are dropped.
+function restoreRecords(tile, position) {
+  const team = tile.owner;
+  const records = tile.lost?.[team] ?? {};
+  const survivors = [];
+
+  if (tile.lost) delete tile.lost[team];
+
+  forEachTile(t => {
+    const unit = t.unit;
+
+    if (
+      unit && unit.team === team && unit.hp > 0 &&
+      unit.className !== "Phantom" &&
+      unit.home?.x === position.x && unit.home?.y === position.y
+    ) {
+      survivors.push(unit);
+    }
+  });
+
+  for (const unit of survivors) {
+    const name = unit.className;
+
+    // A dragon already offered by another fort stays there.
+    if (
+      (name === "Manakete" || name === "DracoZombie") &&
+      teamFortTiles(team).some(
+        other => other !== tile && getAvailableUnits(team, other).includes(name)
+      )
+    ) {
+      continue;
+    }
+
+    addPromotedClassToFort(tile, name);
+
+    for (const key of RECORD_KEYS) {
+      const value = records[key]?.[name];
+
+      if (value !== undefined) (tile[key] ??= {})[name] = value;
+    }
+
+    // Saves made before this change have no stash: rebuild the history.
+    const from = getPromotionSource(team, name);
+
+    if (!tile.promotions[name] && unit.priorLevel !== undefined && from) {
+      tile.promotions[name] = { from, fromLevel: unit.priorLevel };
+    }
+
+    // The unit may have grown while the fort was lost.
+    recordUnitLevel(unit);
+    recordWeaponExp(unit);
+    assignSlot(unit);
+  }
 }
 
 // The Cave at (x, y) this unit could destroy, or null. Any unit can destroy
@@ -593,8 +677,7 @@ export function destroyCave(unit) {
 export function canManageFort(tile, team) {
   return (
     isSpawner(tile) &&
-    tile.owner === team &&
-    tile.unit === undefined
+    tile.owner === team
   );
 }
 
@@ -1035,41 +1118,132 @@ export function recordWeaponExp(unit) {
 // PROMOTION RECORDS
 // ==========================================
 
+// Removes a promoted-from class from a fort or throne: its roster entry,
+// slot and records. Its stat boosters and history move to the new class.
+// `records` is the tile, or the stash of a lost fort.
+function dropClass(records, fromClass, toClass) {
+  const history = records.promotions ?? {};
+  const own = history[fromClass];
+
+  // Other classes promoted from this one keep its history.
+  for (const [name, record] of Object.entries(history)) {
+    if (name !== toClass && record.from === fromClass && !record.chain && own) {
+      history[name] = { ...record, chain: own };
+    }
+  }
+
+  // Older records left their boosters on the earlier classes.
+  for (
+    let record = own, depth = 0;
+    record && !record.own && depth < MAX_CHAIN;
+    record = record.chain ?? history[record.from], depth++
+  ) {
+    moveStatBoosts(records, record.from, toClass);
+  }
+
+  moveStatBoosts(records, fromClass, toClass);
+
+  delete records.unitLevels?.[fromClass];
+  delete records.unitExps?.[fromClass];
+  delete records.weaponExpRecords?.[fromClass];
+  delete records.promotions?.[fromClass];
+}
+
+// The fort stops offering the old class. A slot set to it switches to the
+// new class, or empties if the new class already has a slot.
+function removeFromRoster(tile, fromClass, toClass) {
+  tile.availableUnits = getAvailableUnits(tile.owner, tile)
+    .filter(name => name !== fromClass);
+
+  const slots = getSlots(tile);
+  const index = slots.indexOf(fromClass);
+
+  if (index === -1) return;
+
+  if (!slots.includes(toClass)) {
+    slots[index] = toClass;
+    return;
+  }
+
+  slots[index] = null;
+
+  const position = getTilePosition(tile);
+  const holders = [];
+
+  forEachTile(t => {
+    const unit = t.unit;
+
+    if (
+      unit && unit.team === tile.owner && unit.slot === index &&
+      unit.home?.x === position.x && unit.home?.y === position.y
+    ) {
+      holders.push(unit);
+    }
+  });
+
+  holders.forEach(assignSlot);
+}
+
 // Remembers, on the unit's home fort, which class and level the
 // promotion came from. The latest promotion into a class wins.
-export function recordPromotion(unit, fromClass, fromLevel) {
+// `replace` is false for map setup, where nothing is actually promoting.
+export function recordPromotion(unit, fromClass, fromLevel, replace = true) {
   const home = unit?.home;
   const tile = home && gameGrid[home.y]?.[home.x];
 
-  if (!tile || tile.owner !== unit.team) return false;
+  if (!tile) return false;
 
-  if (isSpawner(tile)) {
-    addPromotedClassToFort(tile, unit.className);
-  } else if (tile.name !== "Throne" || !isLord(unit)) {
+  const owned = tile.owner === unit.team;
+
+  // A unit promoting while its fort is lost updates the stash instead.
+  const records = owned ? tile : tile.lost?.[unit.team];
+
+  if (!records) return false;
+
+  const cave = tile.name === "Cave";
+
+  if (tile.name === "Throne") {
+    if (!isLord(unit)) return false;
+  } else if (!isSpawner(tile)) {
     return false;
+  } else if (owned) {
+    addPromotedClassToFort(tile, unit.className);
   }
 
-  tile.promotions ??= {};
-  tile.promotions[unit.className] = { from: fromClass, fromLevel };
-  const refund = carryArmory(tile, fromClass, unit.className);
+  const className = unit.className;
+  const chain = records.promotions?.[fromClass];
+  const record = { from: fromClass, fromLevel };
+
+  if (chain) record.chain = chain;
+
+  records.promotions ??= {};
+
+  // Caves keep the old class; forts and thrones replace it.
+  if (replace && !cave) {
+    record.own = true;
+    dropClass(records, fromClass, className);
+    if (owned && tile.name === "Fort") {
+      removeFromRoster(tile, fromClass, className);
+    }
+  } else if (cave) {
+    records.unitLevels ??= {};
+    records.unitLevels[fromClass] = 1;
+    delete records.unitExps?.[fromClass];
+    delete records.weaponExpRecords?.[fromClass];
+  }
+
+  records.promotions[className] = record;
+
+  const refund = carryArmory(records, fromClass, className);
 
   if (refund.gold > 0) {
-    addGold(tile.owner, refund.gold);
+    addGold(unit.team, refund.gold);
     showToast(
       `Armory full: ${refund.refunded.join(", ")} refunded ` +
       `(${refund.gold}G).`,
       3500
     );
   }
-
-  // The class it used to be starts over at this stronghold: level 1 and
-  // class-default weapon EXP (the record is deleted, so new spawns of that
-  // class start from the class's own defaults).
-  tile.unitLevels ??= {};
-  tile.unitLevels[fromClass] = 1;
-  if (tile.unitExps) delete tile.unitExps[fromClass];
-
-  if (tile.weaponExpRecords) delete tile.weaponExpRecords[fromClass];
 
   // The new class keeps the unit's whole EXP log, including types its
   // old class could not use.
@@ -1106,21 +1280,6 @@ function rankLevel(unit) {
   return (unit.priorLevel ?? 0) + (unit.lvl ?? 1);
 }
 
-// After a promotion, the unit's slot offers the new class instead of the
-// old one, so when it dies its promoted form comes back. Does nothing if
-// the unit has no fort slot, the slot was changed by the player, or the new
-// class already sits in another slot (setSlot refuses duplicates).
-function advanceSlot(unit, fromClass, className) {
-  const home = unit.home;
-  const tile = home && gameGrid[home.y]?.[home.x];
-
-  if (tile?.name !== "Fort" || tile.owner !== unit.team) return false;
-  if (!Number.isInteger(unit.slot)) return false;
-  if (getSlots(tile)[unit.slot] !== fromClass) return false;
-
-  return setSlot(tile, unit.slot, className);
-}
-
 // Checks eligibility, promotes, and records it at the home fort.
 export function promoteUnit(unit, className) {
   if (!getPromotionOptions(unit).includes(className)) return false;
@@ -1147,9 +1306,11 @@ export function promoteUnit(unit, className) {
     if (other !== unit) applyPromotion(other, className);
   }
 
+  // Lets the team buy the old class back.
+  unlockUnit(unit.team, fromClass);
+
   recordPromotion(unit, fromClass, fromLevel);
   carryStats(unit, fromClass);
-  advanceSlot(unit, fromClass, className); 
 
   return true;
 }
@@ -1215,9 +1376,12 @@ function buildUnit(
       PROMOTION_LEVEL
     );
 
-   const unit = buildUnit(
-      record.from, team, fromLevel, promotions, wexpRecords,
-      isBought, depth + 1, null, boosts
+    // An `own` record already holds its boosters and weapon EXP.
+    const unit = buildUnit(
+      record.from, team, fromLevel, promotions,
+      record.own ? null : wexpRecords,
+      isBought, depth + 1, record.chain ?? null,
+      record.own ? null : boosts
     );
 
     if (unit && applyPromotion(unit, className)) {

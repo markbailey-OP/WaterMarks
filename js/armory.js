@@ -272,6 +272,23 @@ export function addStatBoost(fort, className, item) {
   return true;
 }
 
+// Promotion: the old class's boosters become the new class's.
+export function moveStatBoosts(holder, fromClass, toClass) {
+  const from = holder?.statBoosts?.[fromClass];
+
+  if (!from || fromClass === toClass) return;
+
+  const to = (holder.statBoosts[toClass] ??= { count: 0, gains: {} });
+
+  to.count += from.count;
+
+  for (const [stat, amount] of Object.entries(from.gains ?? {})) {
+    to.gains[stat] = (to.gains[stat] ?? 0) + amount;
+  }
+
+  delete holder.statBoosts[fromClass];
+}
+
 // Adds a record's gains to a freshly built unit (before its levels).
 // Stops at the class's stat cap.
 export function applyStatBoosts(unit, record) {

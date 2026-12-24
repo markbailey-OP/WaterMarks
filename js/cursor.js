@@ -38,6 +38,7 @@ import { openContextMenu } from "./menus/contextMenu.js";
 import { requestMove } from "./menus/movementMenu.js";
 import { getActiveAttack } from "./menus/attackState.js";
 import { isImmobile } from "./status.js";
+import { canManageFort } from "./strongholds.js";
 import { isUnitHidden } from "./fog.js";
 
 export class Cursor {
@@ -57,6 +58,9 @@ export class Cursor {
 
     this.color = "#008800";
     this.route = [];
+
+    // A unit on your own fort that can't act, selected by the first press.
+    this.marked = null;
 
     // Cached preview path, recomputed only when the cursor moves.
     this.pathCache = null;
@@ -160,6 +164,16 @@ export class Cursor {
       TILE_SIZE,
       TILE_SIZE
     );
+
+    if (this.marked?.x === this.x && this.marked?.y === this.y) {
+      ctx.strokeStyle = "cyan";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        this.pixlX + 5, this.pixlY + 5, TILE_SIZE - 10, TILE_SIZE - 10
+      );
+    } else {
+      this.marked = null;
+    }
 
     // No dashed move path while choosing an attack or staff target.
     if (
@@ -359,7 +373,17 @@ export class Cursor {
         return;
       }
 
-      // Enemies and friendly units that have already moved.
+      // Enemies and friendly units that have already moved. On your own
+      // fort the first press selects and the second opens the options.
+      if (
+        canManageFort(gameGrid[this.y][this.x], side) &&
+        this.marked?.unit !== unit
+      ) {
+        this.marked = { x: this.x, y: this.y, unit };
+        return;
+      }
+
+      this.marked = null;
       openContextMenu(unit);
       return;
     }
@@ -462,6 +486,8 @@ export class Cursor {
       cancelTargeting();
       return;
     }
+
+    this.marked = null;
 
     if (!sel.bool) return;
 
